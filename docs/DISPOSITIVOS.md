@@ -112,6 +112,11 @@ GND, 4 BOT (abre, para e fecha), 5 ABR (só abrir), 6 FEC (só fechar). Um ESP32
 sensores magnéticos (aberto e fechado). A saída de 15 V da central fornece só 120 mA, sem proteção: o ESP
 precisa de fonte própria. Portões longe do roteador pedem ESP com antena externa (WROOM-32UE).
 
+## Fechaduras e rede ZigBee
+
+Em planejamento, documentado em [ZIGBEE.md](ZIGBEE.md): rede ZigBee local com coordenador próprio, para que o
+controle de acesso não dependa de internet. Nada implantado ainda.
+
 ## Como um dispositivo chega ao painel
 
 1. Ele precisa existir no Home Assistant, por uma integração. Parear no Bluetooth do painel não cria entidade.
