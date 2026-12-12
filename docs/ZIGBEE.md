@@ -55,14 +55,34 @@ comanda diretamente.
 Onde o M6 ganha do adaptador USB: **não depende do servidor** e **pode ficar em qualquer ponto da rede**. Daí os
 dois usos previstos para ele.
 
-1. **Redundância operacional.** Se o servidor parar, os aparelhos ligados ao M6 continuam respondendo pela rede
-   local. Critério de divisão: no M6 o que não pode falhar (iluminação de área comum, recepção, corredor); no
-   adaptador a automação fina (fechaduras, sensores, cenas, lógica).
-2. **Segundo local.** Para uma unidade secundária, instalar um servidor inteiro é desproporcional. O M6 liga no
-   cabo de rede e reporta ao Home Assistant central, sem máquina e sem manutenção local.
+1. **Segundo local** (uso preferencial). Para uma unidade secundária, instalar um servidor inteiro é
+   desproporcional. O M6 liga no cabo de rede e reporta ao Home Assistant central, sem máquina e sem manutenção
+   local. Como ZigBee não atravessa edificações, cada local precisa de coordenador próprio de qualquer forma.
+2. **Ilha de redundância operacional.** Se o servidor parar, os aparelhos ligados ao M6 continuam respondendo
+   pela rede local. Vale apenas se "a luz da área comum tem que acender com o servidor morto" for requisito
+   declarado, e com poucos aparelhos bem escolhidos.
 
-Não usar as duas tecnologias no mesmo ambiente: duas redes ZigBee lado a lado não se ajudam (os roteadores de uma
-não repetem para a outra) e disputam o mesmo espectro de 2,4 GHz.
+### A divisão não é por tipo de aparelho
+
+Erro de leitura a evitar: **dividir por categoria** — tomadas e interruptores no M6, fechaduras e sensores no
+adaptador. Essa divisão destrói o plano de malha, por um motivo único:
+
+> Roteador só repete sinal dentro da própria rede.
+
+Tomadas e interruptores são os roteadores. Se eles ficam no M6 e a fechadura no adaptador, são **duas redes
+distintas**: os roteadores do M6 não repetem nada para a fechadura, que volta a ser um dispositivo final isolado
+tentando falar direto com o coordenador. Soma-se a isso a disputa pelo mesmo espectro de 2,4 GHz — o custo da
+interferência sem o benefício da malha. O mesmo vale para os sensores a bateria, que também são dispositivos
+finais e são justamente quem mais depende de roteador próximo.
+
+O adaptador não é o equipamento limitado dos dois: ele aceita praticamente qualquer aparelho ZigBee, tomadas
+incluídas, enquanto o M6 aceita apenas certificados Tuya. Uma tomada ZigBee de marca sem certificação não pareia
+no M6.
+
+**Divisão correta, por criticidade e por local:** no local principal, tudo no adaptador, em rede única — fechadura,
+sensores, tomadas e interruptores, estes últimos sustentando a malha dos dois primeiros. O M6 vai para outra
+edificação, ou fica como ilha de redundância sabendo que **não reforça a malha da fechadura**. Cada aparelho
+pareado no M6 é um aparelho que não está reforçando a rede onde importa.
 
 ## Alcance e instalação do coordenador
 
@@ -144,7 +164,8 @@ depois da chegada do adaptador.
    dos aparelhos que comanda.
 3. **Reservar o IP do M6 por MAC no DHCP.** Se o IP mudar depois, a integração quebra por um motivo difícil de
    relacionar à causa.
-4. **Parear um aparelho ZigBee qualquer**, apenas para servir de alvo no passo 6.
+4. **Parear um aparelho ZigBee qualquer de bancada**, apenas para servir de alvo no passo 6. Não usar um
+   aparelho destinado à malha definitiva: ele teria de ser removido e repareado no adaptador depois.
 5. **Conectar ao Home Assistant.** O Home Assistant em contêiner, que é o caso do [servidor](CTRL-00.md), não traz
    suporte a Matter embutido como o HAOS: é preciso subir um contêiner `python-matter-server` à parte. Se o Home
    Assistant não encontrar o M6, essa é a causa provável.
