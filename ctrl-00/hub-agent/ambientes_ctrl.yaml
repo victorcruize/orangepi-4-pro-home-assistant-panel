@@ -1,0 +1,18 @@
+# Vinculo dos controladores (ESP) com os ambientes e nome dos ambientes.
+# Fonte unica lida e gravada pelos paineis de parede e pela tela do Pi.
+# 0 = controlador sem ambiente; 1..8 = posicao do ambiente na lista do painel.
+# Os valores reais (quem esta em qual ambiente, nomes) ficam so no Home Assistant, nao neste arquivo.
+input_number:
+  ctrl_esp_01_ambiente: { name: "ESP-01 ambiente", min: 0, max: 8, step: 1, mode: box, icon: mdi:home-map-marker }
+  ctrl_esp_02_ambiente: { name: "ESP-02 ambiente", min: 0, max: 8, step: 1, mode: box, icon: mdi:home-map-marker }
+  ctrl_esp_03_ambiente: { name: "ESP-03 ambiente", min: 0, max: 8, step: 1, mode: box, icon: mdi:home-map-marker }
+  ctrl_esp_04_ambiente: { name: "ESP-04 ambiente", min: 0, max: 8, step: 1, mode: box, icon: mdi:home-map-marker }
+input_text:
+  ambiente_1_nome: { name: "Ambiente 1 nome", max: 24, icon: mdi:label }
+  ambiente_2_nome: { name: "Ambiente 2 nome", max: 24, icon: mdi:label }
+  ambiente_3_nome: { name: "Ambiente 3 nome", max: 24, icon: mdi:label }
+  ambiente_4_nome: { name: "Ambiente 4 nome", max: 24, icon: mdi:label }
+  ambiente_5_nome: { name: "Ambiente 5 nome", max: 24, icon: mdi:label }
+  ambiente_6_nome: { name: "Ambiente 6 nome", max: 24, icon: mdi:label }
+  ambiente_7_nome: { name: "Ambiente 7 nome", max: 24, icon: mdi:label }
+  ambiente_8_nome: { name: "Ambiente 8 nome", max: 24, icon: mdi:label }

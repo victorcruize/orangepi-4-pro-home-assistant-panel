@@ -1,0 +1,12 @@
+# Maintenance buttons for the hub itself, pressed from the wall panel (Ajustes > Hub).
+# hub_agent.py on the Pi watches these helpers and runs the matching fixed action.
+input_button:
+  hub_reiniciar_tela:
+    name: Reiniciar a tela do Pi
+    icon: mdi:monitor-shimmer
+  hub_reiniciar_pi:
+    name: Reiniciar o Pi
+    icon: mdi:restart
+  hub_desligar_pi:
+    name: Desligar o Pi
+    icon: mdi:power

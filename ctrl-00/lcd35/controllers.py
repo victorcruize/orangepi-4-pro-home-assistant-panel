@@ -23,7 +23,19 @@ class ControllersMixin:
 
     def _ctrl_label(self, n): return n.replace("_", "-").upper()
 
-    def _ctrl_room(self, n): return next((r for r in self.rooms if r.get("esp") == n), None)
+    @staticmethod
+    def _room_esps(r):
+        """Controllers of a room: "esp" holds one name (older files) or a list of names."""
+        e = r.get("esp")
+        return [e] if isinstance(e, str) else list(e or [])
+
+    @staticmethod
+    def _store_esps(r, names):
+        if len(names) > 1: r["esp"] = names
+        elif names: r["esp"] = names[0]
+        else: r.pop("esp", None)
+
+    def _ctrl_room(self, n): return next((r for r in self.rooms if n in self._room_esps(r)), None)
 
     def _val(self, eid, default=None):
         s = self.ha.states.get(eid)
@@ -187,15 +199,17 @@ class ControllersMixin:
         self._header(d, "Ambiente do " + self._ctrl_label(n), back=True, to=("ctrl", n))
         items = [("Nenhum", None)] + [(r["name"], i) for i, r in enumerate(self.rooms)]
         def row(box, it):
-            cur = (it[1] is None and not self._ctrl_room(n)) or (it[1] is not None and self.rooms[it[1]].get("esp") == n)
+            cur = (it[1] is None and not self._ctrl_room(n)) or (it[1] is not None and n in self._room_esps(self.rooms[it[1]]))
             d.text((box[0] + 12, box[1] + 13), self._fit(d, it[0], F_LINE, 290), font=F_LINE, fill=GREEN if cur else TEXT)
-            other = self.rooms[it[1]].get("esp") if it[1] is not None else None
-            if other and other != n:
-                tag = "já tem " + self._ctrl_label(other)
+            others = [o for o in (self._room_esps(self.rooms[it[1]]) if it[1] is not None else []) if o != n]
+            if others:
+                tag = "com " + ", ".join(self._ctrl_label(o) for o in others[:2])
                 d.text((box[2] - 14 - d.textlength(tag, font=F_SMALL), box[1] + 18), tag, font=F_SMALL, fill=MUTED)
         def choose(it):
-            for r in self.rooms:
-                if r.get("esp") == n: r.pop("esp")
-            if it[1] is not None: self.rooms[it[1]]["esp"] = n
+            for r in self.rooms:      # a controller serves one room; a room can have several controllers
+                self._store_esps(r, [e for e in self._room_esps(r) if e != n])
+            if it[1] is not None:
+                r = self.rooms[it[1]]
+                self._store_esps(r, self._room_esps(r) + [n])
             self._rooms_save(); self._go(("ctrl", n))
         self._list(d, items, self.ctrl_pick, row, choose, None, "", top=48, rows=5)

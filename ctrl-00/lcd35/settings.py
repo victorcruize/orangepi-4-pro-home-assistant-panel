@@ -5,12 +5,12 @@ from lcd import W, H
 from theme import *
 
 CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
-CONFIG_DEFAULTS = dict(name="HUB", saver_s=60, idle_s=60, saver_fps=8, intro=True, cal=None, brightness=100, night=False, rotate=False, theme="glass")
+CONFIG_DEFAULTS = dict(name="HUB", saver_s=0, idle_s=60, saver_fps=8, intro=True, cal=None, brightness=100, night=False, rotate=False, theme="glass")
 THEME_CHOICES = [("glass", "vidro"), ("flat", "sólido")]
 BRIGHT_CHOICES = [(100, "100%"), (80, "80%"), (60, "60%"), (40, "40%"), (25, "25%")]
 NIGHT_HOURS, NIGHT_BRIGHTNESS = (22, 6), 20        # with night mode on: from 22h to 6h the panel drops to 20%
-SAVER_CHOICES = [(30, "30 s"), (60, "1 min"), (120, "2 min"), (300, "5 min"), (600, "10 min"), (0, "nunca")]
-IDLE_CHOICES = [(30, "30 s"), (60, "1 min"), (120, "2 min"), (300, "5 min")]
+SAVER_CHOICES = [(0, "nunca"), (30, "30 s"), (60, "1 min"), (120, "2 min"), (300, "5 min"), (600, "10 min")]
+IDLE_CHOICES = [(0, "nunca"), (30, "30 s"), (60, "1 min"), (120, "2 min"), (300, "5 min")]
 PULSE_CHOICES = [(5, "lento"), (8, "normal"), (12, "rápido")]
 CAL_MARGIN = 40
 CAL_TARGETS = [(CAL_MARGIN, CAL_MARGIN), (W - CAL_MARGIN, CAL_MARGIN), (W - CAL_MARGIN, H - CAL_MARGIN), (CAL_MARGIN, H - CAL_MARGIN)]

@@ -1,0 +1,21 @@
+# Espelho do "ar ativo" de cada controlador: copia o estado e os atributos do climate escolhido no seletor
+# "Padrao do ar" (select.esp_NN_padrao_do_ar -> climate.esp_NN_ar_<padrao>). Os paineis de parede leem este sensor
+# para mostrar modo, temperatura, ventilacao e aletas do ar que de fato esta sendo comandado.
+template:
+  - sensor:
+      - name: "ESP-01 ar ativo"
+        unique_id: esp_01_ar_ativo
+        icon: mdi:air-conditioner
+        state: "{{ states('climate.esp_01_ar_' ~ (states('select.esp_01_padrao_do_ar') | lower)) }}"
+        attributes:
+          temperature: "{{ state_attr('climate.esp_01_ar_' ~ (states('select.esp_01_padrao_do_ar') | lower), 'temperature') }}"
+          fan_mode: "{{ state_attr('climate.esp_01_ar_' ~ (states('select.esp_01_padrao_do_ar') | lower), 'fan_mode') }}"
+          swing_mode: "{{ state_attr('climate.esp_01_ar_' ~ (states('select.esp_01_padrao_do_ar') | lower), 'swing_mode') }}"
+      - name: "ESP-02 ar ativo"
+        unique_id: esp_02_ar_ativo
+        icon: mdi:air-conditioner
+        state: "{{ states('climate.esp_02_ar_' ~ (states('select.esp_02_padrao_do_ar') | lower)) }}"
+        attributes:
+          temperature: "{{ state_attr('climate.esp_02_ar_' ~ (states('select.esp_02_padrao_do_ar') | lower), 'temperature') }}"
+          fan_mode: "{{ state_attr('climate.esp_02_ar_' ~ (states('select.esp_02_padrao_do_ar') | lower), 'fan_mode') }}"
+          swing_mode: "{{ state_attr('climate.esp_02_ar_' ~ (states('select.esp_02_padrao_do_ar') | lower), 'swing_mode') }}"

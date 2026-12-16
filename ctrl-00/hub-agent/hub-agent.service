@@ -1,0 +1,20 @@
+[Unit]
+Description=Hub agent: Pi health to Home Assistant and fixed maintenance commands
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/automacao/hub-agent/hub_agent.py
+Restart=always
+RestartSec=5
+# Runs as root only to reboot/power off/restart the panel service; everything else is locked down.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

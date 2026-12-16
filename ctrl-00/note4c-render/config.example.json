@@ -1,0 +1,7 @@
+{
+  "clima": "weather.forecast_casa",
+  "salas": [
+    {"nome": "Sala A", "temperatura": "sensor.esp_02_temperatura", "co2": "sensor.esp_02_co2"},
+    {"nome": "Sala B", "temperatura": "sensor.esp_01_temperatura", "co2": "sensor.esp_01_co2"}
+  ]
+}

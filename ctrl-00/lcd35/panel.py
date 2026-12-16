@@ -6,6 +6,7 @@ from lcd import LCD, W, H
 from status import Touch, to_screen, info
 from settings import SettingsMixin
 from controllers import ControllersMixin
+import airq
 from theme import *
 import glass
 
@@ -292,6 +293,33 @@ class Panel(SettingsMixin, ControllersMixin):
         d.rounded_rectangle([x, y, x + w, y + 20], 10, fill=color if on else None, outline=None if on else TILE_HI, width=2)
         self._center(d, (x, y, x + w, y + 20), label, F_PILL, BG if on else MUTED)
 
+    def _co2(self, room):
+        """CO2 in ppm from the room's "co2" sensor, if it has one."""
+        return self.ha.number(room["co2"]) if room.get("co2") else None
+
+    def _air_chips(self, room):
+        """Humidity and CO2 chips of a room tile: icon, short number, traffic-light tint.
+
+        A sensor the room is set up with but that gives no reading shows a grey "--", so an offline controller
+        is told apart from a room that never had the sensor."""
+        hum, co2 = self._humidity(room), self._co2(room)
+        chips = []
+        if hum is not None: chips.append(("drop", f"{hum:.0f}%", airq.hum_state(hum)[0]))
+        elif room.get("humidity"): chips.append(("drop", "--", MUTED))
+        if co2 is not None: chips.append(("air", airq.co2_text(co2), airq.co2_state(co2)[0]))
+        elif room.get("co2"): chips.append(("air", "--", MUTED))
+        return chips
+
+    def _air_bar(self, room):
+        """Sections of a room's bottom bar: temperature always, humidity and CO2 when the room has them."""
+        t, hum, co2 = self.ha.number(room.get("temperature", "")), self._humidity(room), self._co2(room)
+        items = [("therm", f"{t:.1f}°" if t is not None else "--", "", "Ambiente", MUTED)]
+        if hum is not None: items.append(("drop", f"{hum:.0f}", "%", airq.hum_state(hum)[1], airq.hum_state(hum)[0]))
+        elif room.get("humidity"): items.append(("drop", "--", "%", "Sem leitura", MUTED))
+        if co2 is not None: items.append(("air", f"{co2:.0f}", "ppm", airq.co2_state(co2)[1], airq.co2_state(co2)[0]))
+        elif room.get("co2"): items.append(("air", "--", "ppm", "Sem leitura", MUTED))
+        return items
+
     def _humidity(self, room):
         """Relative humidity of a room: its own sensor, or the one that sits next to its temperature sensor."""
         eid = room.get("humidity") or room.get("temperature", "").replace("_temperatura", "_umidade")
@@ -358,10 +386,8 @@ class Panel(SettingsMixin, ControllersMixin):
                 self.hits.append((box, lambda: self._go("system"))); continue
             d.text((x + 9, y + 8), self._fit(d, room["name"], F_NAME, tw - 16), font=F_NAME, fill=MUTED)
             t = self.ha.number(room.get("temperature", ""))
-            hum = self._humidity(room)
-            self._center(d, (x, y + 28, x + tw, y + 72) if hum is not None else (x, y + 30, x + tw, y + 78),
-                         f"{t:.1f}°" if t is not None else "--", F_TEMP, TEXT if t is not None else TILE_HI)
-            if hum is not None: self._center(d, (x, y + 72, x + tw, y + 94), f"{hum:.0f}% umid.", F_SUB, CYAN)
+            self._center(d, (x, y + 24, x + tw, y + 68), f"{t:.1f}°" if t is not None else "--", F_TEMP, TEXT if t is not None else TILE_HI)
+            airq.chips(self._canvas, d, x + 6, y + 70, tw - 12, self._air_chips(room), h=24)
             self._pill(d, x + 8, y + th - 30, "LUZ", any(self.ha.is_on(e) for k in ("light", "light2", "light3") for e in self._ents(room.get(k))), AMBER)
             self._pill(d, x + tw - 52, y + th - 30, "AR", self.ha.is_on(room["climate"]), CYAN)
             self.hits.append((box, lambda i=i: self._go(("room", i))))
@@ -391,14 +417,11 @@ class Panel(SettingsMixin, ControllersMixin):
             self.hits.append((box, action or (lambda eid=eid: self.ha.toggle(eid))))
         sp, eid = self.ha.number(room["setpoint"]), room["setpoint"]
         lo, hi = room.get("min", 16), room.get("max", 30)
-        for box, sign, step in (((8, 174, 128, 312), "−", -1), ((352, 174, 472, 312), "+", 1)):
+        for box, sign, step in (((8, 174, 128, 250), "−", -1), ((352, 174, 472, 250), "+", 1)):
             d.rounded_rectangle(box, 12, fill=TILE_HI); self._center(d, box, sign, F_HUGE, TEXT)
             self.hits.append((box, lambda step=step: sp is not None and self.ha.set_number(eid, min(hi, max(lo, sp + step)))))
-        self._center(d, (136, 180, 344, 272), f"{sp:.0f}°" if sp is not None else "--", F_HUGE, TEXT)
-        t = self.ha.number(room.get("temperature", ""))
-        hum = self._humidity(room)
-        caption = (f"ambiente {t:.1f}°" if t is not None else "temperatura do ar") + (f"  ·  {hum:.0f}% umid." if hum is not None else "")
-        self._center(d, (130, 276, 350, 306), caption, F_SUB, MUTED)
+        self._center(d, (136, 174, 344, 250), f"{sp:.0f}°" if sp is not None else "--", F_HUGE, TEXT)
+        airq.bar(self._canvas, d, (8, 258, 472, 312), self._air_bar(room), TILE)
 
     def _tv(self, d, idx):
         room = self.rooms[idx]; eid = room.get("tv", "")
@@ -692,7 +715,7 @@ class Panel(SettingsMixin, ControllersMixin):
                     pressed = False
                     if self.dragging: self.dragging[1](); self.dragging, dirty = None, True
             idle = now - self.last_touch
-            if self.view != "start" and not self.busy and idle > self.cfg["idle_s"]: self.view, dirty = "start", True
+            if self.view != "start" and not self.busy and self.cfg["idle_s"] and idle > self.cfg["idle_s"]: self.view, dirty = "start", True
             if self.view == "start" and saver and self.cfg["saver_s"] and not pressed and idle > self.cfg["saver_s"]:
                 self.view, saver_k, saver_next = "saver", 0, now
                 continue
