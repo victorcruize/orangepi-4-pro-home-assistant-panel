@@ -1,0 +1,135 @@
+<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Garagem — mapa de ligação</title><style>body{margin:0;background:#fff}svg{display:block;max-width:1000px;margin:0 auto}@media print{@page{size:A4 portrait;margin:8mm}}</style></head><body><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1010" width="100%" role="img" aria-label="Mapa de ligacao da Garagem" font-family="Inter, Segoe UI, Arial, sans-serif">
+<rect width="1000" height="1010" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" fill="#111" text-anchor="start" font-weight="800">Garagem — mapa de ligação</text>
+<text x="40" y="76" font-size="15" fill="#555" text-anchor="start" font-weight="500">ESP32-S3 + 3 sensores I2C (todos no mesmo par de fios) + LED infravermelho</text>
+<rect x="40" y="96" width="34" height="12" rx="6" fill="#E5252A" stroke="#999" stroke-width="1"/>
+<text x="82" y="107" font-size="13" fill="#111" text-anchor="start" font-weight="600">3,3 V (vermelho)</text>
+<rect x="228" y="96" width="34" height="12" rx="6" fill="#1F6FEB" stroke="#999" stroke-width="1"/>
+<text x="270" y="107" font-size="13" fill="#111" text-anchor="start" font-weight="600">SDA (azul)</text>
+<rect x="416" y="96" width="34" height="12" rx="6" fill="#E0A800" stroke="#999" stroke-width="1"/>
+<text x="458" y="107" font-size="13" fill="#111" text-anchor="start" font-weight="600">SCL (amarelo)</text>
+<rect x="604" y="96" width="34" height="12" rx="6" fill="#111111" stroke="#999" stroke-width="1"/>
+<text x="646" y="107" font-size="13" fill="#111" text-anchor="start" font-weight="600">GND (preto)</text>
+<rect x="792" y="96" width="34" height="12" rx="6" fill="#F26B1D" stroke="#999" stroke-width="1"/>
+<text x="834" y="107" font-size="13" fill="#111" text-anchor="start" font-weight="600">IR (laranja)</text>
+<rect x="40" y="290" width="150" height="170" rx="14" fill="#e8f3ea" stroke="#2c7a46" stroke-width="3"/>
+<text x="115" y="316" font-size="16" fill="#1d5c34" text-anchor="middle" font-weight="800">ESP32-S3</text>
+<text x="115" y="332" font-size="15" fill="#000" text-anchor="start" font-weight="600"></text>
+<rect x="170" y="319" width="38" height="22" rx="4" fill="#2fbf71" stroke="#1d5c34" stroke-width="2"/>
+<text x="189" y="335" font-size="14" fill="#08301a" text-anchor="middle" font-weight="800">3.3</text>
+<line x1="208" y1="330" x2="960" y2="330" stroke="#E5252A" stroke-width="6" stroke-linecap="round" />
+<rect x="170" y="351" width="38" height="22" rx="4" fill="#2fbf71" stroke="#1d5c34" stroke-width="2"/>
+<text x="189" y="367" font-size="14" fill="#08301a" text-anchor="middle" font-weight="800">8</text>
+<line x1="208" y1="362" x2="960" y2="362" stroke="#1F6FEB" stroke-width="6" stroke-linecap="round" />
+<rect x="170" y="383" width="38" height="22" rx="4" fill="#2fbf71" stroke="#1d5c34" stroke-width="2"/>
+<text x="189" y="399" font-size="14" fill="#08301a" text-anchor="middle" font-weight="800">9</text>
+<line x1="208" y1="394" x2="960" y2="394" stroke="#E0A800" stroke-width="6" stroke-linecap="round" />
+<rect x="170" y="415" width="38" height="22" rx="4" fill="#2fbf71" stroke="#1d5c34" stroke-width="2"/>
+<text x="189" y="431" font-size="14" fill="#08301a" text-anchor="middle" font-weight="800">G</text>
+<line x1="208" y1="426" x2="960" y2="426" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<line x1="208" y1="426" x2="960" y2="426" stroke="#111111" stroke-width="6" stroke-linecap="round" />
+<text x="62" y="372" font-size="12" fill="#1d5c34" text-anchor="start" font-weight="600">bornes</text>
+<text x="62" y="388" font-size="12" fill="#1d5c34" text-anchor="start" font-weight="600">do lado</text>
+<text x="62" y="404" font-size="12" fill="#1d5c34" text-anchor="start" font-weight="800">ESQUERDO</text>
+<text x="40" y="482" font-size="13" fill="#555" text-anchor="start" font-weight="500">Bornes usados: 3.3, 8, 9, 5 (só o LED IR) e G. Os demais não são usados.</text>
+<rect x="270" y="130" width="215" height="130" rx="12" fill="#f4f4f7" stroke="#555" stroke-width="2"/>
+<text x="284" y="158" font-size="20" fill="#111" text-anchor="start" font-weight="800">BH1750</text>
+<text x="284" y="178" font-size="12" fill="#555" text-anchor="start" font-weight="500">luminosidade · 0x23</text>
+<text x="284" y="204" font-size="11" fill="#666" text-anchor="start" font-weight="500">placa vermelha, redonda · conector de 5 pinos:</text>
+<text x="284" y="220" font-size="11" fill="#666" text-anchor="start" font-weight="500">ligar só VCC, SCL, SDA e GND (confira a serigrafia)</text>
+<line x1="300" y1="262" x2="300" y2="330" stroke="#E5252A" stroke-width="5" stroke-linecap="round"/>
+<circle cx="300" cy="262" r="8" fill="#E5252A" stroke="#fff" stroke-width="2"/>
+<circle cx="300" cy="330" r="7" fill="#E5252A" stroke="#fff" stroke-width="2.5"/>
+<text x="300" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">VCC</text>
+<line x1="352" y1="262" x2="352" y2="394" stroke="#E0A800" stroke-width="5" stroke-linecap="round"/>
+<circle cx="352" cy="262" r="8" fill="#E0A800" stroke="#fff" stroke-width="2"/>
+<circle cx="352" cy="394" r="7" fill="#E0A800" stroke="#fff" stroke-width="2.5"/>
+<text x="352" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">SCL</text>
+<line x1="404" y1="262" x2="404" y2="362" stroke="#1F6FEB" stroke-width="5" stroke-linecap="round"/>
+<circle cx="404" cy="262" r="8" fill="#1F6FEB" stroke="#fff" stroke-width="2"/>
+<circle cx="404" cy="362" r="7" fill="#1F6FEB" stroke="#fff" stroke-width="2.5"/>
+<text x="404" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">SDA</text>
+<line x1="456" y1="262" x2="456" y2="426" stroke="#ffffff" stroke-width="9"/>
+<line x1="456" y1="262" x2="456" y2="426" stroke="#111111" stroke-width="5" stroke-linecap="round"/>
+<circle cx="456" cy="262" r="8" fill="#111111" stroke="#fff" stroke-width="2"/>
+<circle cx="456" cy="426" r="7" fill="#111111" stroke="#fff" stroke-width="2.5"/>
+<text x="456" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">GND</text>
+<rect x="505" y="130" width="215" height="130" rx="12" fill="#f4f4f7" stroke="#555" stroke-width="2"/>
+<text x="519" y="158" font-size="20" fill="#111" text-anchor="start" font-weight="800">SCD40</text>
+<text x="519" y="178" font-size="12" fill="#555" text-anchor="start" font-weight="500">CO2 · 0x62</text>
+<text x="519" y="204" font-size="11" fill="#666" text-anchor="start" font-weight="500">placa roxa de tampa preta · pinos GND, VDD, SCL, SDA</text>
+<text x="519" y="220" font-size="11" fill="#666" text-anchor="start" font-weight="500">longe do ESP e de fontes de calor</text>
+<line x1="535" y1="262" x2="535" y2="426" stroke="#ffffff" stroke-width="9"/>
+<line x1="535" y1="262" x2="535" y2="426" stroke="#111111" stroke-width="5" stroke-linecap="round"/>
+<circle cx="535" cy="262" r="8" fill="#111111" stroke="#fff" stroke-width="2"/>
+<circle cx="535" cy="426" r="7" fill="#111111" stroke="#fff" stroke-width="2.5"/>
+<text x="535" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">GND</text>
+<line x1="587" y1="262" x2="587" y2="330" stroke="#E5252A" stroke-width="5" stroke-linecap="round"/>
+<circle cx="587" cy="262" r="8" fill="#E5252A" stroke="#fff" stroke-width="2"/>
+<circle cx="587" cy="330" r="7" fill="#E5252A" stroke="#fff" stroke-width="2.5"/>
+<text x="587" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">VDD</text>
+<line x1="639" y1="262" x2="639" y2="394" stroke="#E0A800" stroke-width="5" stroke-linecap="round"/>
+<circle cx="639" cy="262" r="8" fill="#E0A800" stroke="#fff" stroke-width="2"/>
+<circle cx="639" cy="394" r="7" fill="#E0A800" stroke="#fff" stroke-width="2.5"/>
+<text x="639" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">SCL</text>
+<line x1="691" y1="262" x2="691" y2="362" stroke="#1F6FEB" stroke-width="5" stroke-linecap="round"/>
+<circle cx="691" cy="262" r="8" fill="#1F6FEB" stroke="#fff" stroke-width="2"/>
+<circle cx="691" cy="362" r="7" fill="#1F6FEB" stroke="#fff" stroke-width="2.5"/>
+<text x="691" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">SDA</text>
+<rect x="740" y="130" width="215" height="130" rx="12" fill="#f4f4f7" stroke="#555" stroke-width="2"/>
+<text x="754" y="158" font-size="20" fill="#111" text-anchor="start" font-weight="800">SHT3x</text>
+<text x="754" y="178" font-size="12" fill="#555" text-anchor="start" font-weight="500">temperatura e umidade · 0x44</text>
+<text x="754" y="204" font-size="11" fill="#666" text-anchor="start" font-weight="500">placa roxa pequena · pinos VIN, GND, SCL, SDA</text>
+<text x="754" y="220" font-size="11" fill="#666" text-anchor="start" font-weight="500">longe do ESP e de fontes de calor</text>
+<line x1="770" y1="262" x2="770" y2="330" stroke="#E5252A" stroke-width="5" stroke-linecap="round"/>
+<circle cx="770" cy="262" r="8" fill="#E5252A" stroke="#fff" stroke-width="2"/>
+<circle cx="770" cy="330" r="7" fill="#E5252A" stroke="#fff" stroke-width="2.5"/>
+<text x="770" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">VIN</text>
+<line x1="822" y1="262" x2="822" y2="426" stroke="#ffffff" stroke-width="9"/>
+<line x1="822" y1="262" x2="822" y2="426" stroke="#111111" stroke-width="5" stroke-linecap="round"/>
+<circle cx="822" cy="262" r="8" fill="#111111" stroke="#fff" stroke-width="2"/>
+<circle cx="822" cy="426" r="7" fill="#111111" stroke="#fff" stroke-width="2.5"/>
+<text x="822" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">GND</text>
+<line x1="874" y1="262" x2="874" y2="394" stroke="#E0A800" stroke-width="5" stroke-linecap="round"/>
+<circle cx="874" cy="262" r="8" fill="#E0A800" stroke="#fff" stroke-width="2"/>
+<circle cx="874" cy="394" r="7" fill="#E0A800" stroke="#fff" stroke-width="2.5"/>
+<text x="874" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">SCL</text>
+<line x1="926" y1="262" x2="926" y2="362" stroke="#1F6FEB" stroke-width="5" stroke-linecap="round"/>
+<circle cx="926" cy="262" r="8" fill="#1F6FEB" stroke="#fff" stroke-width="2"/>
+<circle cx="926" cy="362" r="7" fill="#1F6FEB" stroke="#fff" stroke-width="2.5"/>
+<text x="926" y="248" font-size="12" fill="#111" text-anchor="middle" font-weight="700">SDA</text>
+<text x="260" y="458" font-size="13" fill="#555" text-anchor="start" font-weight="500">Cada ponto grande é uma ligação. Fio que só cruza outro, sem ponto, NÃO se encontra.</text>
+<text x="40" y="520" font-size="22" fill="#111" text-anchor="start" font-weight="800">LED infravermelho (comando do ar-condicionado)</text>
+<rect x="40" y="545" width="120" height="105" rx="12" fill="#e8f3ea" stroke="#2c7a46" stroke-width="3"/>
+<text x="100" y="570" font-size="14" fill="#1d5c34" text-anchor="middle" font-weight="800">ESP32-S3</text>
+<rect x="140" y="585" width="38" height="22" rx="4" fill="#2fbf71" stroke="#1d5c34" stroke-width="2"/>
+<text x="159" y="600" font-size="14" fill="#08301a" text-anchor="middle" font-weight="800">5</text>
+<rect x="140" y="617" width="38" height="22" rx="4" fill="#2fbf71" stroke="#1d5c34" stroke-width="2"/>
+<text x="159" y="632" font-size="14" fill="#08301a" text-anchor="middle" font-weight="800">G</text>
+<line x1="178" y1="596" x2="300" y2="596" stroke="#F26B1D" stroke-width="6" stroke-linecap="round" />
+<rect x="300" y="582" width="86" height="28" rx="6" fill="#e9d9b5" stroke="#6b5420" stroke-width="2"/>
+<text x="343" y="601" font-size="14" fill="#4a3a10" text-anchor="middle" font-weight="800">100 Ω</text>
+<line x1="386" y1="596" x2="520" y2="596" stroke="#F26B1D" stroke-width="6" stroke-linecap="round" />
+<polygon points="520,572 520,620 560,596" fill="#fff" stroke="#111" stroke-width="3"/>
+<line x1="562" y1="570" x2="562" y2="622" stroke="#111" stroke-width="4"/>
+<circle cx="540" cy="540" r="0" fill="none"/>
+<text x="520" y="560" font-size="14" fill="#111" text-anchor="start" font-weight="800">LED IR</text>
+<text x="520" y="656" font-size="12" fill="#F26B1D" text-anchor="end" font-weight="800">perna LONGA</text>
+<text x="572" y="656" font-size="12" fill="#111" text-anchor="start" font-weight="800">perna CURTA</text>
+<line x1="178" y1="628" x2="562" y2="628" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<line x1="178" y1="628" x2="562" y2="628" stroke="#111111" stroke-width="6" stroke-linecap="round" />
+<line x1="562" y1="622" x2="562" y2="628" stroke="#111" stroke-width="5"/>
+<circle cx="562" cy="628" r="7" fill="#111" stroke="#fff" stroke-width="2.5"/>
+<text x="620" y="600" font-size="14" fill="#111" text-anchor="start" font-weight="600">Anodo (perna longa; confira no teste de diodo) → resistor → borne 5</text>
+<text x="620" y="622" font-size="14" fill="#111" text-anchor="start" font-weight="600">Catodo (perna curta) → borne G. Isole as pontas!</text>
+<text x="620" y="646" font-size="13" fill="#555" text-anchor="start" font-weight="500">Aponte o LED para o ar-condicionado, a menos de 3 m.</text>
+<text x="40" y="710" font-size="22" fill="#111" text-anchor="start" font-weight="800">Antes de ligar o USB</text>
+<text x="40" y="742" font-size="15" fill="#222" text-anchor="start" font-weight="500">1. Confira com o multímetro que 3,3 V e GND não estão em curto (deve marcar resistência alta).</text>
+<text x="40" y="770" font-size="15" fill="#222" text-anchor="start" font-weight="500">2. Vermelho só no 3,3 V — nunca no 5 V. Inverter vermelho e preto queima o sensor.</text>
+<text x="40" y="798" font-size="15" fill="#222" text-anchor="start" font-weight="500">3. BH1750: leia a serigrafia do conector antes de ligar; o pino extra (ADDR) fica sem ligação.</text>
+<text x="40" y="826" font-size="15" fill="#222" text-anchor="start" font-weight="500">4. SCD40 e SHT3x afastados do ESP, do LED e do sol, ou a temperatura sai alta.</text>
+<text x="40" y="854" font-size="15" fill="#222" text-anchor="start" font-weight="500">5. Com tudo ligado, a placa reinicia sozinha e acha 3 dispositivos no I2C (0x23, 0x62, 0x44).</text>
+<text x="40" y="882" font-size="15" fill="#222" text-anchor="start" font-weight="500">6. Teste o LED: botão “Testar emissor IR” no Home Assistant; ele pisca na câmera do celular.</text>
+<text x="40" y="940" font-size="14" fill="#555" text-anchor="start" font-weight="600">Dica: use fios com as cores deste mapa. Vermelho 3,3 V · Preto GND · Azul SDA · Amarelo SCL · Laranja IR.</text>
+<text x="40" y="975" font-size="12" fill="#888" text-anchor="start" font-weight="500">Pinos evitados de propósito: 35-37 (memória), 26-32 (flash), 19/20 (USB), 0/3/45/46 (inicialização).</text>
+</svg></body></html>
