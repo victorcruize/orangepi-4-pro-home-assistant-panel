@@ -1,0 +1,1250 @@
+# Painel de parede (Painel Sala 1) - GERADO por esphome/painel/gerar_painel.py a partir de uma lista de salas.
+# Nao edite a mao: altere o arquivo de salas e gere de novo.
+# Placa: Waveshare ESP32-S3-Touch-LCD 800x480 (ESP32-S3 N16R8, tela RGB, toque GT911, expansor CH422G).
+substitutions:
+  nome: painel-1
+  ssid_padrao: !secret wifi_ssid
+  senha_padrao: !secret wifi_password
+
+esphome:
+  name: ${nome}
+  friendly_name: Painel Sala 1
+  comment: Painel de parede (ESP32-S3-TOUCH-LCD-4.3)
+  platformio_options:
+    board_build.flash_mode: dio
+  on_boot:
+    priority: -100
+    then:
+      - lambda: 'id(ui_pronta) = true;'
+      - script.execute: aplica_ajustes
+      - script.execute: atualiza_relogio
+      - script.execute: verifica_wifi_nova
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_64KB: y
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: y
+      CONFIG_SPIRAM_RODATA: y
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+api:
+  encryption:
+    key: !secret painel_1_api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# Rede de fabrica vinda de secrets.yaml; a tela de Ajustes pode gravar outra (fica na memoria da placa).
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: ${nome}-config
+
+# Se nenhuma rede funcionar, a placa abre uma rede propria (${nome}-config) com uma pagina para informar a rede.
+captive_portal:
+
+i2c:
+  sda: GPIO8
+  scl: GPIO9
+  scan: false
+
+ch422g:
+  - id: expansor
+
+display:
+  - platform: mipi_rgb
+    id: tela
+    model: ESP32-S3-TOUCH-LCD-4.3
+    update_interval: never
+    auto_clear_enabled: false
+    color_order: RGB
+
+touchscreen:
+  - platform: gt911
+    id: toque
+    interrupt_pin: GPIO4
+    reset_pin:
+      ch422g: expansor
+      number: 1
+    on_release:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - lvgl.resume:
+            - script.execute: aplica_ajustes
+            - lvgl.page.show: inicio
+            - lvgl.widget.redraw:
+
+time:
+  - platform: homeassistant
+    id: relogio
+    on_time_sync:
+      - script.execute: atualiza_relogio
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: atualiza_relogio
+
+# Fontes: Inter para texto (com acentos) e Material Design Icons para os icones.
+font:
+  - { file: "gfonts://Inter@500", id: f_texto, size: 22, glyphsets: [GF_Latin_Core] }
+  - { file: "gfonts://Inter@500", id: f_pequeno, size: 18, glyphsets: [GF_Latin_Core] }
+  - { file: "gfonts://Inter@700", id: f_titulo, size: 30, glyphsets: [GF_Latin_Core] }
+  - { file: "gfonts://Inter@700", id: f_rotulo, size: 26, glyphsets: [GF_Latin_Core] }
+  - { file: "gfonts://Inter@300", id: f_numero, size: 56, glyphsets: [GF_Latin_Core] }
+  - { file: "gfonts://Inter@200", id: f_relogio, size: 150, glyphs: "0123456789:-" }
+  - { file: "fontes/mdi.ttf", id: ic_p, size: 30, glyphs: ["\U000F0335", "\U000F1051", "\U000F001B", "\U000F0502", "\U000F0493", "\U000F05A9", "\U000F02DC", "\U000F004D", "\U000F050F", "\U000F00DF", "\U000F0709", "\U000F061A", "\U000F0425", "\U000F11D9", "\U000F0450", "\U000F0208", "\U000F012C", "\U000F0415", "\U000F0374", "\U000F0142", "\U000F0599", "\U000F0594", "\U000F0595", "\U000F0590", "\U000F0597", "\U000F0596", "\U000F0593", "\U000F067E", "\U000F0591", "\U000F0598", "\U000F059D", "\U000F0592", "\U000F04B2"] }
+  - { file: "fontes/mdi.ttf", id: ic_m, size: 46, glyphs: ["\U000F0335", "\U000F1051", "\U000F001B", "\U000F0502", "\U000F0493", "\U000F05A9", "\U000F02DC", "\U000F004D", "\U000F050F", "\U000F00DF", "\U000F0709", "\U000F061A", "\U000F0425", "\U000F11D9", "\U000F0450", "\U000F0208", "\U000F012C", "\U000F0415", "\U000F0374", "\U000F0142", "\U000F0599", "\U000F0594", "\U000F0595", "\U000F0590", "\U000F0597", "\U000F0596", "\U000F0593", "\U000F067E", "\U000F0591", "\U000F0598", "\U000F059D", "\U000F0592", "\U000F04B2"] }
+  - { file: "fontes/mdi.ttf", id: ic_g, size: 88, glyphs: ["\U000F0335", "\U000F1051", "\U000F001B", "\U000F0502", "\U000F0493", "\U000F05A9", "\U000F02DC", "\U000F004D", "\U000F050F", "\U000F00DF", "\U000F0709", "\U000F061A", "\U000F0425", "\U000F11D9", "\U000F0450", "\U000F0208", "\U000F012C", "\U000F0415", "\U000F0374", "\U000F0142", "\U000F0599", "\U000F0594", "\U000F0595", "\U000F0590", "\U000F0597", "\U000F0596", "\U000F0593", "\U000F067E", "\U000F0591", "\U000F0598", "\U000F059D", "\U000F0592", "\U000F04B2"] }
+
+globals:
+  - { id: ui_pronta, type: bool, initial_value: 'false' }
+  - { id: cor_r, type: int, initial_value: '255' }
+  - { id: cor_g, type: int, initial_value: '255' }
+  - { id: cor_b, type: int, initial_value: '255' }
+  - { id: sel_ssid, type: std::string, initial_value: '""' }
+  - { id: rede_pendente, type: bool, restore_value: true, initial_value: 'false' }
+  - { id: alvo_1, type: std::string, initial_value: '"light.sala_1_barra_led"' }
+  - { id: roda_1, type: bool, initial_value: 'false' }
+
+binary_sensor:
+  - platform: homeassistant
+    id: r1_luz1
+    entity_id: "switch.sala_1_luz_1"
+    on_state:
+      - lvgl.widget.update: { id: r1_c_luz1, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t1_ic_luz, text_color: !lambda 'return (id(r1_luz1).state || id(r1_luz2).state || id(r1_led1).state || id(r1_led2).state) ? lv_color_hex(0xFFB020) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r1_luz2
+    entity_id: "switch.sala_1_luz_2"
+    on_state:
+      - lvgl.widget.update: { id: r1_c_luz2, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t1_ic_luz, text_color: !lambda 'return (id(r1_luz1).state || id(r1_luz2).state || id(r1_led1).state || id(r1_led2).state) ? lv_color_hex(0xFFB020) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r1_led1
+    entity_id: "light.sala_1_barra_led"
+    on_state:
+      - lvgl.widget.update: { id: r1_c_led, state: { checked: !lambda 'return id(r1_led1).state || id(r1_led2).state;' } }
+      - lvgl.widget.update: { id: t1_ic_luz, text_color: !lambda 'return (id(r1_luz1).state || id(r1_luz2).state || id(r1_led1).state || id(r1_led2).state) ? lv_color_hex(0xFFB020) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r1_led2
+    entity_id: "light.sala_1_lampadas"
+    on_state:
+      - lvgl.widget.update: { id: r1_c_led, state: { checked: !lambda 'return id(r1_led1).state || id(r1_led2).state;' } }
+      - lvgl.widget.update: { id: t1_ic_luz, text_color: !lambda 'return (id(r1_luz1).state || id(r1_luz2).state || id(r1_led1).state || id(r1_led2).state) ? lv_color_hex(0xFFB020) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r1_tv
+    entity_id: "media_player.sala_1_tv"
+    on_state:
+      - lvgl.widget.update: { id: r1_c_tv, state: { checked: !lambda return x; } }
+
+  - platform: homeassistant
+    id: r2_luz1
+    entity_id: "input_boolean.luz_ambiente_2"
+    on_state:
+      - lvgl.widget.update: { id: r2_c_luz1, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t2_ic_luz, text_color: !lambda 'return (id(r2_luz1).state) ? lv_color_hex(0xFFB020) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r3_luz1
+    entity_id: "input_boolean.luz_ambiente_3"
+    on_state:
+      - lvgl.widget.update: { id: r3_c_luz1, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t3_ic_luz, text_color: !lambda 'return (id(r3_luz1).state) ? lv_color_hex(0xFFB020) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r3_art
+    entity_id: "input_boolean.ar_ambiente_3"
+    on_state:
+      - lvgl.widget.update: { id: r3_c_ar, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t3_ic_ar, text_color: !lambda 'return x ? lv_color_hex(0x40C4FF) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r4_luz1
+    entity_id: "input_boolean.luz_ambiente_4"
+    on_state:
+      - lvgl.widget.update: { id: r4_c_luz1, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t4_ic_luz, text_color: !lambda 'return (id(r4_luz1).state) ? lv_color_hex(0xFFB020) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r4_art
+    entity_id: "input_boolean.ar_ambiente_4"
+    on_state:
+      - lvgl.widget.update: { id: r4_c_ar, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t4_ic_ar, text_color: !lambda 'return x ? lv_color_hex(0x40C4FF) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r5_luz1
+    entity_id: "input_boolean.luz_ambiente_5"
+    on_state:
+      - lvgl.widget.update: { id: r5_c_luz1, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t5_ic_luz, text_color: !lambda 'return (id(r5_luz1).state) ? lv_color_hex(0xFFB020) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r5_art
+    entity_id: "input_boolean.ar_ambiente_5"
+    on_state:
+      - lvgl.widget.update: { id: r5_c_ar, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t5_ic_ar, text_color: !lambda 'return x ? lv_color_hex(0x40C4FF) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r6_luz1
+    entity_id: "input_boolean.luz_ambiente_6"
+    on_state:
+      - lvgl.widget.update: { id: r6_c_luz1, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t6_ic_luz, text_color: !lambda 'return (id(r6_luz1).state) ? lv_color_hex(0xFFB020) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r6_art
+    entity_id: "input_boolean.ar_ambiente_6"
+    on_state:
+      - lvgl.widget.update: { id: r6_c_ar, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t6_ic_ar, text_color: !lambda 'return x ? lv_color_hex(0x40C4FF) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r7_luz1
+    entity_id: "input_boolean.luz_ambiente_7"
+    on_state:
+      - lvgl.widget.update: { id: r7_c_luz1, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t7_ic_luz, text_color: !lambda 'return (id(r7_luz1).state) ? lv_color_hex(0xFFB020) : lv_color_hex(0x7A859F);' }
+
+  - platform: homeassistant
+    id: r7_art
+    entity_id: "input_boolean.ar_ambiente_7"
+    on_state:
+      - lvgl.widget.update: { id: r7_c_ar, state: { checked: !lambda return x; } }
+      - lvgl.widget.update: { id: t7_ic_ar, text_color: !lambda 'return x ? lv_color_hex(0x40C4FF) : lv_color_hex(0x7A859F);' }
+
+text_sensor:
+  - platform: homeassistant
+    id: r1_ar
+    entity_id: "climate.sala_1_ar"
+    on_value:
+      - lvgl.widget.update: { id: r1_c_ar, state: { checked: !lambda 'return x != "off" && x != "unavailable" && x != "unknown";' } }
+      - lvgl.widget.update: { id: r1_pw, state: { checked: !lambda 'return x != "off" && x != "unavailable" && x != "unknown";' } }
+      - lvgl.widget.update: { id: t1_ic_ar, text_color: !lambda 'return (x != "off" && x != "unavailable" && x != "unknown") ? lv_color_hex(0x40C4FF) : lv_color_hex(0x7A859F);' }
+      - lvgl.widget.update: { id: r1_m_auto, state: { checked: !lambda 'return x == "heat_cool";' } }
+      - lvgl.widget.update: { id: r1_m_cool, state: { checked: !lambda 'return x == "cool";' } }
+      - lvgl.widget.update: { id: r1_m_heat, state: { checked: !lambda 'return x == "heat";' } }
+      - lvgl.widget.update: { id: r1_m_dry, state: { checked: !lambda 'return x == "dry";' } }
+      - lvgl.widget.update: { id: r1_m_fan, state: { checked: !lambda 'return x == "fan_only";' } }
+
+  - platform: homeassistant
+    id: r1_fan
+    entity_id: "climate.sala_1_ar"
+    attribute: fan_mode
+    on_value:
+      - lvgl.widget.update: { id: r1_f_auto, state: { checked: !lambda 'return x == "auto";' } }
+      - lvgl.widget.update: { id: r1_f_low, state: { checked: !lambda 'return x == "low";' } }
+      - lvgl.widget.update: { id: r1_f_med, state: { checked: !lambda 'return x == "medium";' } }
+      - lvgl.widget.update: { id: r1_f_high, state: { checked: !lambda 'return x == "high";' } }
+
+  - platform: homeassistant
+    id: r1_swing
+    entity_id: "climate.sala_1_ar"
+    attribute: swing_mode
+    on_value:
+      - lvgl.widget.update: { id: r1_s_off, state: { checked: !lambda 'return x == "off";' } }
+      - lvgl.widget.update: { id: r1_s_vert, state: { checked: !lambda 'return x == "vertical";' } }
+
+  - platform: homeassistant
+    id: r2_ar
+    entity_id: "climate.sala_2_ar"
+    on_value:
+      - lvgl.widget.update: { id: r2_c_ar, state: { checked: !lambda 'return x != "off" && x != "unavailable" && x != "unknown";' } }
+      - lvgl.widget.update: { id: r2_pw, state: { checked: !lambda 'return x != "off" && x != "unavailable" && x != "unknown";' } }
+      - lvgl.widget.update: { id: t2_ic_ar, text_color: !lambda 'return (x != "off" && x != "unavailable" && x != "unknown") ? lv_color_hex(0x40C4FF) : lv_color_hex(0x7A859F);' }
+      - lvgl.widget.update: { id: r2_m_auto, state: { checked: !lambda 'return x == "heat_cool";' } }
+      - lvgl.widget.update: { id: r2_m_cool, state: { checked: !lambda 'return x == "cool";' } }
+      - lvgl.widget.update: { id: r2_m_heat, state: { checked: !lambda 'return x == "heat";' } }
+      - lvgl.widget.update: { id: r2_m_dry, state: { checked: !lambda 'return x == "dry";' } }
+      - lvgl.widget.update: { id: r2_m_fan, state: { checked: !lambda 'return x == "fan_only";' } }
+
+  - platform: homeassistant
+    id: r2_fan
+    entity_id: "climate.sala_2_ar"
+    attribute: fan_mode
+    on_value:
+      - lvgl.widget.update: { id: r2_f_auto, state: { checked: !lambda 'return x == "auto";' } }
+      - lvgl.widget.update: { id: r2_f_low, state: { checked: !lambda 'return x == "low";' } }
+      - lvgl.widget.update: { id: r2_f_med, state: { checked: !lambda 'return x == "medium";' } }
+      - lvgl.widget.update: { id: r2_f_high, state: { checked: !lambda 'return x == "high";' } }
+
+  - platform: homeassistant
+    id: r2_swing
+    entity_id: "climate.sala_2_ar"
+    attribute: swing_mode
+    on_value:
+      - lvgl.widget.update: { id: r2_s_off, state: { checked: !lambda 'return x == "off";' } }
+      - lvgl.widget.update: { id: r2_s_vert, state: { checked: !lambda 'return x == "vertical";' } }
+
+  - platform: homeassistant
+    id: st_clima
+    entity_id: "weather.forecast_home"
+    on_value:
+      - lvgl.label.update:
+          id: lbl_clima
+          text: !lambda |-
+            static const char *k[] = {"sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "lightning",
+                                      "lightning-rainy", "fog", "windy", "windy-variant", "snowy", "hail", "exceptional"};
+            static const char *v[] = {"Ensolarado", "Noite limpa", "Parcialmente nublado", "Nublado", "Chuva", "Chuva forte",
+                                      "Trovoadas", "Tempestade", "Neblina", "Ventando", "Ventando", "Neve", "Granizo", "Tempo instável"};
+            for (int i = 0; i < 14; i++) if (x == k[i]) return std::string(v[i]);
+            return x;
+      - lvgl.label.update:
+          id: lbl_clima_ic
+          text: !lambda |-
+            static const char *k[] = {"sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "lightning",
+                                      "lightning-rainy", "fog", "windy", "windy-variant", "snowy", "hail"};
+            static const char *v[] = {"\U000F0599", "\U000F0594", "\U000F0595", "\U000F0590", "\U000F0597", "\U000F0596",
+                                      "\U000F0593", "\U000F067E", "\U000F0591", "\U000F059D", "\U000F059D", "\U000F0598", "\U000F0592"};
+            for (int i = 0; i < 13; i++) if (x == k[i]) return std::string(v[i]);
+            return std::string("\U000F0590");
+  - platform: wifi_info
+    ssid: { id: ti_ssid, on_value: [lvgl.label.update: { id: lbl_r_ssid, text: !lambda 'return x;' }] }
+    ip_address: { id: ti_ip, on_value: [lvgl.label.update: { id: lbl_r_ip, text: !lambda 'return x;' }] }
+    mac_address: { id: ti_mac, on_value: [lvgl.label.update: { id: lbl_r_mac, text: !lambda 'return x;' }] }
+    scan_results:
+      id: ti_scan
+      on_value:
+        - lambda: |-
+            std::string out; int n = 0; size_t p = 0;
+            while (p < x.size() && n < 14) {
+              size_t e = x.find('\n', p); if (e == std::string::npos) e = x.size();
+              std::string linha = x.substr(p, e - p); p = e + 1;
+              if (linha.empty()) continue;
+              size_t c = linha.rfind(": ");
+              std::string ssid = linha.substr(0, c == std::string::npos ? linha.size() : c);
+              if (out.find(ssid + ": ") != std::string::npos) continue;
+              if (n) out += "\n";
+              out += linha; n++;
+            }
+            if (n == 0) out = "nenhuma rede encontrada";
+            lv_roller_set_options(id(rl_redes), out.c_str(), LV_ROLLER_MODE_NORMAL);
+
+sensor:
+  - platform: homeassistant
+    id: r1_sp
+    entity_id: "climate.sala_1_ar"
+    attribute: temperature
+    on_value:
+      - lvgl.label.update: { id: r1_lbl_sp, text: !lambda 'return str_sprintf("%.0f°", x);' }
+      - lvgl.label.update: { id: r1_lbl_sp2, text: !lambda 'return str_sprintf("%.0f°", x);' }
+
+  - platform: homeassistant
+    id: r1_t
+    entity_id: "sensor.sala_1_ar_temperatura"
+    on_value:
+      - lvgl.label.update: { id: r1_lbl_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: t1_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: r1_hdr_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+
+  - platform: homeassistant
+    id: r1_br1
+    entity_id: "light.sala_1_barra_led"
+    attribute: brightness
+    on_value:
+      - if:
+          condition: { lambda: 'return id(alvo_1) == "light.sala_1_barra_led";' }
+          then:
+            - lvgl.slider.update: { id: r1_sl, value: !lambda 'return x * 100 / 255;' }
+            - lvgl.label.update: { id: r1_lbl_br, text: !lambda 'return str_sprintf("%.0f%%", x * 100 / 255);' }
+
+  - platform: homeassistant
+    id: r1_br2
+    entity_id: "light.sala_1_lampadas"
+    attribute: brightness
+    on_value:
+      - if:
+          condition: { lambda: 'return id(alvo_1) == "light.sala_1_lampadas";' }
+          then:
+            - lvgl.slider.update: { id: r1_sl, value: !lambda 'return x * 100 / 255;' }
+            - lvgl.label.update: { id: r1_lbl_br, text: !lambda 'return str_sprintf("%.0f%%", x * 100 / 255);' }
+
+  - platform: homeassistant
+    id: r2_sp
+    entity_id: "climate.sala_2_ar"
+    attribute: temperature
+    on_value:
+      - lvgl.label.update: { id: r2_lbl_sp, text: !lambda 'return str_sprintf("%.0f°", x);' }
+      - lvgl.label.update: { id: r2_lbl_sp2, text: !lambda 'return str_sprintf("%.0f°", x);' }
+
+  - platform: homeassistant
+    id: r2_t
+    entity_id: "sensor.sala_2_ar_temperatura"
+    on_value:
+      - lvgl.label.update: { id: r2_lbl_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: t2_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: r2_hdr_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+
+  - platform: homeassistant
+    id: r3_sp
+    entity_id: "input_number.setpoint_ambiente_3"
+    on_value:
+      - lvgl.label.update: { id: r3_lbl_sp, text: !lambda 'return str_sprintf("%.0f°", x);' }
+
+  - platform: homeassistant
+    id: r3_t
+    entity_id: "sensor.temperatura_ambiente_3"
+    on_value:
+      - lvgl.label.update: { id: r3_lbl_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: t3_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: r3_hdr_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+
+  - platform: homeassistant
+    id: r4_sp
+    entity_id: "input_number.setpoint_ambiente_4"
+    on_value:
+      - lvgl.label.update: { id: r4_lbl_sp, text: !lambda 'return str_sprintf("%.0f°", x);' }
+
+  - platform: homeassistant
+    id: r4_t
+    entity_id: "sensor.temperatura_ambiente_4"
+    on_value:
+      - lvgl.label.update: { id: r4_lbl_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: t4_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: r4_hdr_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+
+  - platform: homeassistant
+    id: r5_sp
+    entity_id: "input_number.setpoint_ambiente_5"
+    on_value:
+      - lvgl.label.update: { id: r5_lbl_sp, text: !lambda 'return str_sprintf("%.0f°", x);' }
+
+  - platform: homeassistant
+    id: r5_t
+    entity_id: "sensor.temperatura_ambiente_5"
+    on_value:
+      - lvgl.label.update: { id: r5_lbl_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: t5_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: r5_hdr_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+
+  - platform: homeassistant
+    id: r6_sp
+    entity_id: "input_number.setpoint_ambiente_6"
+    on_value:
+      - lvgl.label.update: { id: r6_lbl_sp, text: !lambda 'return str_sprintf("%.0f°", x);' }
+
+  - platform: homeassistant
+    id: r6_t
+    entity_id: "sensor.temperatura_ambiente_6"
+    on_value:
+      - lvgl.label.update: { id: r6_lbl_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: t6_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: r6_hdr_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+
+  - platform: homeassistant
+    id: r7_sp
+    entity_id: "input_number.setpoint_ambiente_7"
+    on_value:
+      - lvgl.label.update: { id: r7_lbl_sp, text: !lambda 'return str_sprintf("%.0f°", x);' }
+
+  - platform: homeassistant
+    id: r7_t
+    entity_id: "sensor.temperatura_ambiente_7"
+    on_value:
+      - lvgl.label.update: { id: r7_lbl_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: t7_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+      - lvgl.label.update: { id: r7_hdr_temp, text: !lambda 'return str_sprintf("%.1f°", x);' }
+
+  - platform: homeassistant
+    id: st_clima_temp
+    entity_id: "weather.forecast_home"
+    attribute: temperature
+    on_value:
+      - lvgl.label.update: { id: lbl_clima_temp, text: !lambda 'return str_sprintf("%.0f°", x);' }
+  - platform: wifi_signal
+    id: sinal
+    name: Sinal Wi-Fi
+    update_interval: 30s
+    on_value:
+      - lvgl.label.update:
+          id: lbl_r_sinal
+          text: !lambda 'return str_sprintf("%.0f dBm  ·  %s", x, x > -60 ? "ótimo" : x > -70 ? "bom" : x > -80 ? "fraco" : "muito fraco");'
+
+# ---- ajustes guardados na placa (tambem aparecem no Home Assistant, em Configuracao)
+number:
+  - platform: template
+    id: n_brilho
+    name: Brilho da tela
+    icon: mdi:brightness-6
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    optimistic: true
+    restore_value: true
+    initial_value: 100
+    on_value: [if: { condition: { lambda: 'return id(ui_pronta);' }, then: [script.execute: aplica_ajustes] }]
+  - platform: template
+    id: n_apagar
+    name: Apagar a tela após
+    icon: mdi:monitor-off
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 30
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 5
+    on_value: [if: { condition: { lambda: 'return id(ui_pronta);' }, then: [script.execute: aplica_ajustes] }]
+  - platform: template
+    id: n_voltar
+    name: Voltar ao início após
+    icon: mdi:home-clock
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 10
+    max_value: 300
+    step: 10
+    optimistic: true
+    restore_value: true
+    initial_value: 60
+    on_value: [if: { condition: { lambda: 'return id(ui_pronta);' }, then: [script.execute: aplica_ajustes] }]
+
+button:
+  - platform: restart
+    id: reiniciar
+    name: Reiniciar
+
+script:
+  - id: aplica_ajustes
+    then:
+      - lvgl.widget.update: { id: ov_escuro, bg_opa: !lambda 'return (int) ((100 - id(n_brilho).state) * 2.2f);' }
+      - lvgl.slider.update: { id: sl_aj_brilho, value: !lambda 'return id(n_brilho).state;' }
+      - lvgl.slider.update: { id: sl_aj_apagar, value: !lambda 'return id(n_apagar).state;' }
+      - lvgl.slider.update: { id: sl_aj_voltar, value: !lambda 'return id(n_voltar).state;' }
+      - lvgl.label.update: { id: lbl_aj_brilho, text: !lambda 'return str_sprintf("%.0f%%", id(n_brilho).state);' }
+      - lvgl.label.update: { id: lbl_aj_apagar, text: !lambda 'return id(n_apagar).state < 1 ? std::string("nunca") : str_sprintf("%.0f min", id(n_apagar).state);' }
+      - lvgl.label.update: { id: lbl_aj_voltar, text: !lambda 'return id(n_voltar).state >= 60 ? str_sprintf("%.0f min %.0f s", floorf(id(n_voltar).state / 60), fmodf(id(n_voltar).state, 60)) : str_sprintf("%.0f s", id(n_voltar).state);' }
+  - id: atualiza_relogio
+    then:
+      - if:
+          condition: { lambda: 'return id(relogio).now().is_valid();' }
+          then:
+            - lvgl.label.update: { id: hc_ambientes, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_sala1, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_leds1, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_ar1, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_sala2, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_ar2, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_sala3, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_sala4, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_sala5, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_sala6, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_sala7, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_ajustes, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_aj_tela, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_aj_rede, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_aj_wifi, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_aj_wifi_senha, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_aj_wifi_padrao, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_aj_sistema, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: hc_aj_reiniciar, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update: { id: lbl_relogio, text: !lambda 'return id(relogio).now().strftime("%H:%M");' }
+            - lvgl.label.update:
+                id: lbl_data
+                text: !lambda |-
+                  static const char *d[] = {"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"};
+                  static const char *m[] = {"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+                                            "setembro", "outubro", "novembro", "dezembro"};
+                  auto t = id(relogio).now();
+                  return str_sprintf("%s, %d de %s", d[t.day_of_week - 1], t.day_of_month, m[t.month - 1]);
+  - id: atualiza_sistema
+    then:
+      - lvgl.label.update:
+          id: lbl_s_ligado
+          text: !lambda |-
+            uint32_t s = millis() / 1000;
+            if (s >= 86400) return str_sprintf("%u d  %u h", s / 86400, (s % 86400) / 3600);
+            if (s >= 3600) return str_sprintf("%u h  %u min", s / 3600, (s % 3600) / 60);
+            return str_sprintf("%u min", s / 60);
+      - lvgl.label.update: { id: lbl_s_mem, text: !lambda 'return str_sprintf("%u KB livres", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));' }
+      - lvgl.label.update: { id: lbl_s_psram, text: !lambda 'return str_sprintf("%u KB livres de 8 MB", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));' }
+      - lvgl.label.update: { id: lbl_r_ha, text: !lambda 'return api::global_api_server->is_connected() ? std::string("conectado") : std::string("sem conexão");' }
+  # rede escolhida na lista -> pede a senha
+  - id: escolhe_rede
+    then:
+      - lambda: |-
+          char buf[96]; lv_roller_get_selected_str(id(rl_redes), buf, sizeof(buf));
+          std::string s(buf); size_t c = s.rfind(": ");
+          id(sel_ssid) = s.substr(0, c == std::string::npos ? s.size() : c);
+      - if:
+          condition: { lambda: 'return id(sel_ssid).size() > 0 && id(sel_ssid) != "buscando redes..." && id(sel_ssid) != "nenhuma rede encontrada";' }
+          then: [lvgl.page.show: aj_wifi_senha]
+  # grava a rede nova e reinicia; se nao conectar em 60 s no proximo boot, volta para a rede padrao
+  - id: aplica_wifi
+    then:
+      - lambda: |-
+          id(rede_pendente) = true;
+          wifi::global_wifi_component->save_wifi_sta(id(sel_ssid), std::string(lv_textarea_get_text(id(ta_senha))));
+      - lvgl.page.show: aj_wifi_aguarde
+      - delay: 2s
+      - button.press: reiniciar
+  - id: verifica_wifi_nova
+    then:
+      - if:
+          condition: { lambda: 'return id(rede_pendente);' }
+          then:
+            - delay: 60s
+            - if:
+                condition: wifi.connected
+                then: [lambda: 'id(rede_pendente) = false;']
+                else:
+                  - lambda: |-
+                      id(rede_pendente) = false;
+                      wifi::global_wifi_component->save_wifi_sta("${ssid_padrao}", "${senha_padrao}");
+                  - delay: 1s
+                  - button.press: reiniciar
+  - id: rede_padrao
+    then:
+      - lambda: |-
+          id(rede_pendente) = false;
+          wifi::global_wifi_component->save_wifi_sta("${ssid_padrao}", "${senha_padrao}");
+      - lvgl.page.show: aj_wifi_aguarde
+      - delay: 2s
+      - button.press: reiniciar
+
+# volta ao inicio e apaga a tela pelos tempos dos ajustes
+interval:
+  - interval: 5s
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: 'return lv_display_get_inactive_time(nullptr) > id(n_voltar).state * 1000;'
+              - not: { lvgl.page.is_showing: inicio }
+          then: [lvgl.page.show: inicio]
+      - if:
+          condition:
+            and:
+              - lambda: 'return id(n_apagar).state >= 1 && lv_display_get_inactive_time(nullptr) > id(n_apagar).state * 60000;'
+              - not: lvgl.is_paused
+          then:
+            - lvgl.widget.update: { id: ov_escuro, bg_opa: COVER }
+            - delay: 300ms
+            - lvgl.pause:
+                show_snow: false
+  - interval: 10s
+    then: [script.execute: atualiza_sistema]
+
+# ---- interface (LVGL): fundo em degrade, cartoes de vidro, icones
+lvgl:
+  displays: [tela]
+  touchscreens: [toque]
+  buffer_size: 100%
+  color_depth: 16
+  bg_color: 0x161C3F
+  default_font: f_texto
+  theme:
+    button:
+      bg_color: 0xFFFFFF
+      bg_opa: 12%
+      radius: 24
+      border_width: 1
+      border_color: 0xFFFFFF
+      border_opa: 24%
+      shadow_width: 0
+      text_color: 0xF2F5FF
+      pad_all: 14
+      checked:
+        bg_color: 0xFFB020
+        bg_opa: COVER
+        border_color: 0xFFD27A
+        text_color: 0x0B0D12
+      pressed:
+        bg_opa: 26%
+    slider:
+      main: { bg_color: 0xFFFFFF, bg_opa: 18% }
+      indicator: { bg_color: 0xFFB020 }
+      knob: { bg_color: 0xF2F5FF, pad_all: 10 }
+  # camada por cima de tudo: escurece a imagem (brilho) e apaga a tela; nao recebe toques
+  top_layer:
+    widgets:
+      - obj: { id: ov_escuro, x: 0, y: 0, width: 800, height: 480, bg_color: 0x000000, bg_opa: TRANSP,
+               border_width: 0, radius: 0, clickable: false, scrollable: false }
+  pages:
+    - id: inicio
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - label: { id: lbl_relogio, x: 40, y: 40, text: "--:--", text_font: f_relogio, text_color: 0xF2F5FF }
+        - label: { id: lbl_data, x: 46, y: 232, width: 470, text: "", text_font: f_titulo, text_color: 0xA6B0C6 }
+        - obj:
+            { x: 520, y: 40, width: 260, height: 240, bg_color: 0xFFFFFF, bg_opa: 12%, border_width: 1, border_color: 0xFFFFFF, border_opa: 24%, radius: 24, shadow_width: 0, scrollable: false,
+              widgets: [label: { id: lbl_clima_ic, align: TOP_LEFT, text: "\U000F0590", text_font: ic_g, text_color: 0xFFD27A },
+                        label: { id: lbl_clima_temp, align: TOP_RIGHT, y: 6, text: "--", text_font: f_numero, text_color: 0xF2F5FF },
+                        label: { id: lbl_clima, align: BOTTOM_LEFT, width: 232, text: "", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }] }
+        - button:
+            { id: bt_ini_amb, x: 20, y: 320, width: 500, height: 140, pad_all: 10,
+              widgets: [label: { align: LEFT_MID, x: 10, text: "\U000F11D9", text_font: ic_g }, label: { align: CENTER, x: 40, text: "AMBIENTES", text_font: f_rotulo }], on_click: [lvgl.page.show: ambientes] }
+        - button:
+            { id: bt_ini_aj, x: 536, y: 320, width: 244, height: 140, pad_all: 10,
+              widgets: [label: { align: LEFT_MID, x: 6, text: "\U000F0493", text_font: ic_g }, label: { align: CENTER, x: 36, text: "AJUSTES", text_font: f_texto }], on_click: [lvgl.page.show: ajustes] }
+    - id: ambientes
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: inicio] }
+        - label: { x: 100, y: 22, text: "Ambientes", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_ambientes, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - button:
+            { id: t1, x: 15, y: 86, width: 185, height: 184,
+              widgets: [label: { align: TOP_LEFT, width: 150, text: "Sala 1", text_font: f_texto, long_mode: DOT }, label: { id: t1_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t1_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t1_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala1] }
+        - button:
+            { id: t2, x: 210, y: 86, width: 185, height: 184,
+              widgets: [label: { align: TOP_LEFT, width: 150, text: "Sala 2", text_font: f_texto, long_mode: DOT }, label: { id: t2_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t2_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t2_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala2] }
+        - button:
+            { id: t3, x: 405, y: 86, width: 185, height: 184,
+              widgets: [label: { align: TOP_LEFT, width: 150, text: "Ambiente 3", text_font: f_texto, long_mode: DOT }, label: { id: t3_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t3_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t3_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala3] }
+        - button:
+            { id: t4, x: 600, y: 86, width: 185, height: 184,
+              widgets: [label: { align: TOP_LEFT, width: 150, text: "Ambiente 4", text_font: f_texto, long_mode: DOT }, label: { id: t4_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t4_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t4_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala4] }
+        - button:
+            { id: t5, x: 15, y: 282, width: 185, height: 184,
+              widgets: [label: { align: TOP_LEFT, width: 150, text: "Ambiente 5", text_font: f_texto, long_mode: DOT }, label: { id: t5_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t5_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t5_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala5] }
+        - button:
+            { id: t6, x: 210, y: 282, width: 185, height: 184,
+              widgets: [label: { align: TOP_LEFT, width: 150, text: "Ambiente 6", text_font: f_texto, long_mode: DOT }, label: { id: t6_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t6_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t6_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala6] }
+        - button:
+            { id: t7, x: 405, y: 282, width: 185, height: 184,
+              widgets: [label: { align: TOP_LEFT, width: 150, text: "Ambiente 7", text_font: f_texto, long_mode: DOT }, label: { id: t7_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t7_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t7_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala7] }
+    - id: sala1
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ambientes] }
+        - label: { x: 100, y: 22, text: "Sala 1", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_sala1, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { id: r1_hdr_temp, x: -130, y: 24, text: "--", text_font: f_texto, text_color: 0xFFD27A, align: TOP_RIGHT }
+        - button:
+            { id: r1_c_luz1, x: 15, y: 84, width: 250, height: 187, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F0335", text_font: ic_m }, label: { align: BOTTOM_LEFT, text: "LUZ 1", text_font: f_rotulo }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "switch.sala_1_luz_1" } }] }
+        - button:
+            { id: r1_c_luz2, x: 275, y: 84, width: 250, height: 187, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F0335", text_font: ic_m }, label: { align: BOTTOM_LEFT, text: "LUZ 2", text_font: f_rotulo }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "switch.sala_1_luz_2" } }] }
+        - button:
+            { id: r1_c_led, x: 535, y: 84, width: 250, height: 187, checkable: true, checked: { bg_color: 0xA78BFA, bg_opa: COVER, border_color: 0xD0C2FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F1051", text_font: ic_m }, label: { align: BOTTOM_LEFT, text: "LED", text_font: f_rotulo }, label: { align: BOTTOM_RIGHT, text: "\U000F0142", text_font: ic_p }], on_click: [lvgl.page.show: leds1] }
+        - button:
+            { id: r1_c_ar, x: 15, y: 281, width: 250, height: 187, checkable: true, checked: { bg_color: 0x40C4FF, bg_opa: COVER, border_color: 0xA3E4FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F001B", text_font: ic_m }, label: { id: r1_lbl_sp, align: CENTER, y: 4, text: "--", text_font: f_numero }, button: { align: BOTTOM_LEFT, width: 68, height: 52, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0374", text_font: ic_p }], on_click: [homeassistant.action: { action: climate.set_temperature, data: { entity_id: "climate.sala_1_ar" }, data_template: { temperature: "{{ t }}" }, variables: { t: !lambda 'return id(r1_sp).state - 1;' } }] }, button: { align: BOTTOM_RIGHT, width: 68, height: 52, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0415", text_font: ic_p }], on_click: [homeassistant.action: { action: climate.set_temperature, data: { entity_id: "climate.sala_1_ar" }, data_template: { temperature: "{{ t }}" }, variables: { t: !lambda 'return id(r1_sp).state + 1;' } }] }, button: { align: TOP_RIGHT, width: 56, height: 56, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0425", text_font: ic_p }], on_click: [homeassistant.action: { action: climate.toggle, data: { entity_id: "climate.sala_1_ar" } }] }], on_click: [lvgl.page.show: ar1] }
+        - button:
+            { id: r1_c_tv, x: 275, y: 281, width: 250, height: 187, checkable: true, checked: { bg_color: 0x40D680, bg_opa: COVER, border_color: 0xA0F0C0, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F0502", text_font: ic_m }, label: { align: BOTTOM_LEFT, text: "TV", text_font: f_rotulo }], on_click: [homeassistant.action: { action: media_player.toggle, data: { entity_id: "media_player.sala_1_tv" } }] }
+        - obj:
+            { x: 535, y: 281, width: 250, height: 187, bg_color: 0xFFFFFF, bg_opa: 12%, border_width: 1, border_color: 0xFFFFFF, border_opa: 24%, radius: 24, shadow_width: 0, scrollable: false,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F050F", text_font: ic_m, text_color: 0xFFD27A },
+                        label: { id: r1_lbl_temp, align: CENTER, y: 20, text: "--", text_font: f_numero, text_color: 0xF2F5FF },
+                        label: { align: BOTTOM_LEFT, text: "temperatura", text_font: f_texto, text_color: 0xA6B0C6 }] }
+    - id: leds1
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      on_load:
+        - lambda: |-
+            if (id(roda_1)) return;
+            id(roda_1) = true;
+            const int R = 130;
+            for (int py = 0; py < 2 * R; py++) for (int px = 0; px < 2 * R; px++) {
+              float dx = px - R + 0.5f, dy = py - R + 0.5f, d = sqrtf(dx * dx + dy * dy);
+              if (d > R) continue;
+              float h = fmodf(atan2f(-dy, dx) * 57.29578f + 360.0f, 360.0f) / 60.0f, s = d / R, f = h - floorf(h);
+              float p = 1 - s, q = 1 - s * f, t = 1 - s * (1 - f), r, g, b;
+              switch ((int) h % 6) { case 0: r=1; g=t; b=p; break; case 1: r=q; g=1; b=p; break; case 2: r=p; g=1; b=t; break;
+                                      case 3: r=p; g=q; b=1; break; case 4: r=t; g=p; b=1; break; default: r=1; g=p; b=q; }
+              lv_canvas_set_px(id(r1_roda), px, py, lv_color_make(r * 255, g * 255, b * 255), LV_OPA_COVER);
+            }
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: sala1] }
+        - label: { x: 100, y: 22, text: "LED  ·  Sala 1", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_leds1, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - button:
+            { id: r1_al1, x: 440, y: 14, width: 168, height: 56, checkable: true, checked: { bg_color: 0xA78BFA, bg_opa: COVER, border_color: 0xD0C2FF, text_color: 0x0B0D12 }, state: { checked: true },
+              widgets: [label: { align: CENTER, text: "LED 1", text_font: f_pequeno }], on_click: [lambda: 'id(alvo_1) = "light.sala_1_barra_led";', lvgl.widget.update: { id: r1_al1, state: { checked: true } }, lvgl.widget.update: { id: r1_al2, state: { checked: false } }, lvgl.slider.update: { id: r1_sl, value: !lambda 'return id(r1_br1).has_state() ? id(r1_br1).state * 100 / 255 : 0;' }] }
+        - button:
+            { id: r1_al2, x: 616, y: 14, width: 168, height: 56, checkable: true, checked: { bg_color: 0xA78BFA, bg_opa: COVER, border_color: 0xD0C2FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "LED 2", text_font: f_pequeno }], on_click: [lambda: 'id(alvo_1) = "light.sala_1_lampadas";', lvgl.widget.update: { id: r1_al2, state: { checked: true } }, lvgl.widget.update: { id: r1_al1, state: { checked: false } }, lvgl.slider.update: { id: r1_sl, value: !lambda 'return id(r1_br2).has_state() ? id(r1_br2).state * 100 / 255 : 0;' }] }
+        - canvas:
+            id: r1_roda
+            x: 30
+            y: 100
+            width: 260
+            height: 260
+            clickable: true
+            on_release:
+              - lambda: |-
+                  lv_point_t p; lv_indev_get_point(lv_indev_active(), &p);
+                  lv_area_t ar; lv_obj_get_coords(id(r1_roda), &ar);
+                  float dx = p.x - (ar.x1 + 130), dy = p.y - (ar.y1 + 130), d = sqrtf(dx * dx + dy * dy);
+                  if (d > 130) { dx *= 130 / d; dy *= 130 / d; d = 130; }
+                  float h = fmodf(atan2f(-dy, dx) * 57.29578f + 360.0f, 360.0f) / 60.0f, s = d / 130, f = h - floorf(h);
+                  float pp = 1 - s, q = 1 - s * f, t = 1 - s * (1 - f), r, g, b;
+                  switch ((int) h % 6) { case 0: r=1; g=t; b=pp; break; case 1: r=q; g=1; b=pp; break; case 2: r=pp; g=1; b=t; break;
+                                         case 3: r=pp; g=q; b=1; break; case 4: r=t; g=pp; b=1; break; default: r=1; g=pp; b=q; }
+                  id(cor_r) = r * 255; id(cor_g) = g * 255; id(cor_b) = b * 255;
+              - homeassistant.action:
+                  action: light.turn_on
+                  data_template:
+                    entity_id: "{{ e }}"
+                    rgb_color: "[{{ r }}, {{ g }}, {{ b }}]"
+                  variables:
+                    e: !lambda 'return id(alvo_1);'
+                    r: !lambda 'return id(cor_r);'
+                    g: !lambda 'return id(cor_g);'
+                    b: !lambda 'return id(cor_b);'
+        - button:
+            { x: 330, y: 100, width: 450, height: 80,
+              widgets: [label: { align: CENTER, text: "LIGAR / DESLIGAR", text_font: f_texto }], on_click: [homeassistant.action: { action: homeassistant.toggle, data_template: { entity_id: "{{ e }}" }, variables: { e: !lambda 'return id(alvo_1);' } }] }
+        - label: { x: 336, y: 204, text: "intensidade", text_font: f_texto, text_color: 0xA6B0C6 }
+        - label: { id: r1_lbl_br, x: 600, y: 198, width: 180, text: "--", text_font: f_rotulo, text_color: 0xF2F5FF, text_align: RIGHT }
+        - slider:
+            { id: r1_sl, x: 340, y: 250, width: 430, height: 30, min_value: 1, max_value: 100, value: 50,
+              on_release: [ homeassistant.action: { action: light.turn_on, data_template: { entity_id: "{{ e }}", brightness_pct: "{{ b }}" },
+                  variables: { e: !lambda 'return id(alvo_1);', b: !lambda 'return (int) x;' } } ] }
+        - button:
+            { x: 330, y: 310, width: 220, height: 80,
+              widgets: [label: { align: CENTER, text: "BRANCO QUENTE", text_font: f_pequeno }], on_click: [homeassistant.action: { action: light.turn_on, data_template: { entity_id: "{{ e }}", color_temp_kelvin: "2700" }, variables: { e: !lambda 'return id(alvo_1);' } }] }
+        - button:
+            { x: 560, y: 310, width: 220, height: 80,
+              widgets: [label: { align: CENTER, text: "BRANCO FRIO", text_font: f_pequeno }], on_click: [homeassistant.action: { action: light.turn_on, data_template: { entity_id: "{{ e }}", color_temp_kelvin: "6500" }, variables: { e: !lambda 'return id(alvo_1);' } }] }
+        - label: { x: 330, y: 410, width: 450, text: "Toque na roda para escolher a cor; o centro é branco.", text_font: f_pequeno, text_color: 0xA6B0C6, long_mode: WRAP }
+    - id: ar1
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: sala1] }
+        - label: { x: 100, y: 22, text: "AR  ·  Sala 1", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_ar1, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - button:
+            { id: r1_pw, x: 20, y: 90, width: 250, height: 110, checkable: true, checked: { bg_color: 0x40C4FF, bg_opa: COVER, border_color: 0xA3E4FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: LEFT_MID, x: 4, text: "\U000F0425", text_font: ic_m }, label: { align: CENTER, x: 22, text: "LIGAR", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.toggle, data: { entity_id: "climate.sala_1_ar" } }] }
+        - button:
+            { x: 300, y: 90, width: 110, height: 110,
+              widgets: [label: { align: CENTER, text: "\U000F0374", text_font: ic_m }], on_click: [homeassistant.action: { action: climate.set_temperature, data: { entity_id: "climate.sala_1_ar" }, data_template: { temperature: "{{ t }}" }, variables: { t: !lambda 'return id(r1_sp).state - 1;' } }] }
+        - label: { id: r1_lbl_sp2, x: 420, y: 96, width: 150, text: "--", text_font: f_numero, text_color: 0xF2F5FF, text_align: CENTER }
+        - label: { x: 420, y: 166, width: 150, text: "temperatura", text_font: f_texto, text_color: 0xA6B0C6, text_align: CENTER }
+        - button:
+            { x: 580, y: 90, width: 110, height: 110,
+              widgets: [label: { align: CENTER, text: "\U000F0415", text_font: ic_m }], on_click: [homeassistant.action: { action: climate.set_temperature, data: { entity_id: "climate.sala_1_ar" }, data_template: { temperature: "{{ t }}" }, variables: { t: !lambda 'return id(r1_sp).state + 1;' } }] }
+        - label: { x: 24, y: 248, text: "Modo", text_font: f_texto, text_color: 0xFFB020 }
+        - button:
+            { id: r1_m_auto, x: 150, y: 230, width: 118, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "AUTO", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_hvac_mode, data: { entity_id: "climate.sala_1_ar", hvac_mode: "heat_cool" } }] }
+        - button:
+            { id: r1_m_cool, x: 278, y: 230, width: 118, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "FRIO", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_hvac_mode, data: { entity_id: "climate.sala_1_ar", hvac_mode: "cool" } }] }
+        - button:
+            { id: r1_m_heat, x: 406, y: 230, width: 118, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "CALOR", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_hvac_mode, data: { entity_id: "climate.sala_1_ar", hvac_mode: "heat" } }] }
+        - button:
+            { id: r1_m_dry, x: 534, y: 230, width: 118, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "SECO", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_hvac_mode, data: { entity_id: "climate.sala_1_ar", hvac_mode: "dry" } }] }
+        - button:
+            { id: r1_m_fan, x: 662, y: 230, width: 118, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "VENTIL.", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_hvac_mode, data: { entity_id: "climate.sala_1_ar", hvac_mode: "fan_only" } }] }
+        - label: { x: 24, y: 328, text: "Ventil.", text_font: f_texto, text_color: 0xFFB020 }
+        - button:
+            { id: r1_f_auto, x: 150, y: 310, width: 150, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "AUTO", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_fan_mode, data: { entity_id: "climate.sala_1_ar", fan_mode: "auto" } }] }
+        - button:
+            { id: r1_f_low, x: 310, y: 310, width: 150, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "BAIXA", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_fan_mode, data: { entity_id: "climate.sala_1_ar", fan_mode: "low" } }] }
+        - button:
+            { id: r1_f_med, x: 470, y: 310, width: 150, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "MÉDIA", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_fan_mode, data: { entity_id: "climate.sala_1_ar", fan_mode: "medium" } }] }
+        - button:
+            { id: r1_f_high, x: 630, y: 310, width: 150, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "ALTA", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_fan_mode, data: { entity_id: "climate.sala_1_ar", fan_mode: "high" } }] }
+        - label: { x: 24, y: 408, text: "Aletas", text_font: f_texto, text_color: 0xFFB020 }
+        - button:
+            { id: r1_s_off, x: 150, y: 390, width: 310, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "PARADA", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_swing_mode, data: { entity_id: "climate.sala_1_ar", swing_mode: "off" } }] }
+        - button:
+            { id: r1_s_vert, x: 470, y: 390, width: 310, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "VERTICAL", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_swing_mode, data: { entity_id: "climate.sala_1_ar", swing_mode: "vertical" } }] }
+    - id: sala2
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ambientes] }
+        - label: { x: 100, y: 22, text: "Sala 2", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_sala2, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { id: r2_hdr_temp, x: -130, y: 24, text: "--", text_font: f_texto, text_color: 0xFFD27A, align: TOP_RIGHT }
+        - button:
+            { id: r2_c_luz1, x: 15, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F0335", text_font: ic_g }, label: { align: BOTTOM_LEFT, text: "LUZ", text_font: f_titulo }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.luz_ambiente_2" } }] }
+        - button:
+            { id: r2_c_ar, x: 275, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0x40C4FF, bg_opa: COVER, border_color: 0xA3E4FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F001B", text_font: ic_g }, label: { id: r2_lbl_sp, align: CENTER, y: 4, text: "--", text_font: f_numero }, button: { align: BOTTOM_LEFT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0374", text_font: ic_p }], on_click: [homeassistant.action: { action: climate.set_temperature, data: { entity_id: "climate.sala_2_ar" }, data_template: { temperature: "{{ t }}" }, variables: { t: !lambda 'return id(r2_sp).state - 1;' } }] }, button: { align: BOTTOM_RIGHT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0415", text_font: ic_p }], on_click: [homeassistant.action: { action: climate.set_temperature, data: { entity_id: "climate.sala_2_ar" }, data_template: { temperature: "{{ t }}" }, variables: { t: !lambda 'return id(r2_sp).state + 1;' } }] }, button: { align: TOP_RIGHT, width: 56, height: 56, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0425", text_font: ic_p }], on_click: [homeassistant.action: { action: climate.toggle, data: { entity_id: "climate.sala_2_ar" } }] }], on_click: [lvgl.page.show: ar2] }
+        - obj:
+            { x: 535, y: 84, width: 250, height: 384, bg_color: 0xFFFFFF, bg_opa: 12%, border_width: 1, border_color: 0xFFFFFF, border_opa: 24%, radius: 24, shadow_width: 0, scrollable: false,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F050F", text_font: ic_g, text_color: 0xFFD27A },
+                        label: { id: r2_lbl_temp, align: CENTER, y: 20, text: "--", text_font: f_numero, text_color: 0xF2F5FF },
+                        label: { align: BOTTOM_LEFT, text: "temperatura", text_font: f_texto, text_color: 0xA6B0C6 }] }
+    - id: ar2
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: sala2] }
+        - label: { x: 100, y: 22, text: "AR  ·  Sala 2", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_ar2, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - button:
+            { id: r2_pw, x: 20, y: 90, width: 250, height: 110, checkable: true, checked: { bg_color: 0x40C4FF, bg_opa: COVER, border_color: 0xA3E4FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: LEFT_MID, x: 4, text: "\U000F0425", text_font: ic_m }, label: { align: CENTER, x: 22, text: "LIGAR", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.toggle, data: { entity_id: "climate.sala_2_ar" } }] }
+        - button:
+            { x: 300, y: 90, width: 110, height: 110,
+              widgets: [label: { align: CENTER, text: "\U000F0374", text_font: ic_m }], on_click: [homeassistant.action: { action: climate.set_temperature, data: { entity_id: "climate.sala_2_ar" }, data_template: { temperature: "{{ t }}" }, variables: { t: !lambda 'return id(r2_sp).state - 1;' } }] }
+        - label: { id: r2_lbl_sp2, x: 420, y: 96, width: 150, text: "--", text_font: f_numero, text_color: 0xF2F5FF, text_align: CENTER }
+        - label: { x: 420, y: 166, width: 150, text: "temperatura", text_font: f_texto, text_color: 0xA6B0C6, text_align: CENTER }
+        - button:
+            { x: 580, y: 90, width: 110, height: 110,
+              widgets: [label: { align: CENTER, text: "\U000F0415", text_font: ic_m }], on_click: [homeassistant.action: { action: climate.set_temperature, data: { entity_id: "climate.sala_2_ar" }, data_template: { temperature: "{{ t }}" }, variables: { t: !lambda 'return id(r2_sp).state + 1;' } }] }
+        - label: { x: 24, y: 248, text: "Modo", text_font: f_texto, text_color: 0xFFB020 }
+        - button:
+            { id: r2_m_auto, x: 150, y: 230, width: 118, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "AUTO", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_hvac_mode, data: { entity_id: "climate.sala_2_ar", hvac_mode: "heat_cool" } }] }
+        - button:
+            { id: r2_m_cool, x: 278, y: 230, width: 118, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "FRIO", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_hvac_mode, data: { entity_id: "climate.sala_2_ar", hvac_mode: "cool" } }] }
+        - button:
+            { id: r2_m_heat, x: 406, y: 230, width: 118, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "CALOR", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_hvac_mode, data: { entity_id: "climate.sala_2_ar", hvac_mode: "heat" } }] }
+        - button:
+            { id: r2_m_dry, x: 534, y: 230, width: 118, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "SECO", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_hvac_mode, data: { entity_id: "climate.sala_2_ar", hvac_mode: "dry" } }] }
+        - button:
+            { id: r2_m_fan, x: 662, y: 230, width: 118, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "VENTIL.", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_hvac_mode, data: { entity_id: "climate.sala_2_ar", hvac_mode: "fan_only" } }] }
+        - label: { x: 24, y: 328, text: "Ventil.", text_font: f_texto, text_color: 0xFFB020 }
+        - button:
+            { id: r2_f_auto, x: 150, y: 310, width: 150, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "AUTO", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_fan_mode, data: { entity_id: "climate.sala_2_ar", fan_mode: "auto" } }] }
+        - button:
+            { id: r2_f_low, x: 310, y: 310, width: 150, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "BAIXA", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_fan_mode, data: { entity_id: "climate.sala_2_ar", fan_mode: "low" } }] }
+        - button:
+            { id: r2_f_med, x: 470, y: 310, width: 150, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "MÉDIA", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_fan_mode, data: { entity_id: "climate.sala_2_ar", fan_mode: "medium" } }] }
+        - button:
+            { id: r2_f_high, x: 630, y: 310, width: 150, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "ALTA", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_fan_mode, data: { entity_id: "climate.sala_2_ar", fan_mode: "high" } }] }
+        - label: { x: 24, y: 408, text: "Aletas", text_font: f_texto, text_color: 0xFFB020 }
+        - button:
+            { id: r2_s_off, x: 150, y: 390, width: 310, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "PARADA", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_swing_mode, data: { entity_id: "climate.sala_2_ar", swing_mode: "off" } }] }
+        - button:
+            { id: r2_s_vert, x: 470, y: 390, width: 310, height: 64, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: CENTER, text: "VERTICAL", text_font: f_texto }], on_click: [homeassistant.action: { action: climate.set_swing_mode, data: { entity_id: "climate.sala_2_ar", swing_mode: "vertical" } }] }
+    - id: sala3
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ambientes] }
+        - label: { x: 100, y: 22, text: "Ambiente 3", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_sala3, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { id: r3_hdr_temp, x: -130, y: 24, text: "--", text_font: f_texto, text_color: 0xFFD27A, align: TOP_RIGHT }
+        - button:
+            { id: r3_c_luz1, x: 15, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F0335", text_font: ic_g }, label: { align: BOTTOM_LEFT, text: "LUZ", text_font: f_titulo }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.luz_ambiente_3" } }] }
+        - button:
+            { id: r3_c_ar, x: 275, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0x40C4FF, bg_opa: COVER, border_color: 0xA3E4FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F001B", text_font: ic_g }, label: { id: r3_lbl_sp, align: CENTER, y: 4, text: "--", text_font: f_numero }, button: { align: BOTTOM_LEFT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0374", text_font: ic_p }], on_click: [homeassistant.action: { action: input_number.set_value, data: { entity_id: "input_number.setpoint_ambiente_3" }, data_template: { value: "{{ t }}" }, variables: { t: !lambda 'return id(r3_sp).state - 1;' } }] }, button: { align: BOTTOM_RIGHT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0415", text_font: ic_p }], on_click: [homeassistant.action: { action: input_number.set_value, data: { entity_id: "input_number.setpoint_ambiente_3" }, data_template: { value: "{{ t }}" }, variables: { t: !lambda 'return id(r3_sp).state + 1;' } }] }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.ar_ambiente_3" } }] }
+        - obj:
+            { x: 535, y: 84, width: 250, height: 384, bg_color: 0xFFFFFF, bg_opa: 12%, border_width: 1, border_color: 0xFFFFFF, border_opa: 24%, radius: 24, shadow_width: 0, scrollable: false,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F050F", text_font: ic_g, text_color: 0xFFD27A },
+                        label: { id: r3_lbl_temp, align: CENTER, y: 20, text: "--", text_font: f_numero, text_color: 0xF2F5FF },
+                        label: { align: BOTTOM_LEFT, text: "temperatura", text_font: f_texto, text_color: 0xA6B0C6 }] }
+    - id: sala4
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ambientes] }
+        - label: { x: 100, y: 22, text: "Ambiente 4", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_sala4, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { id: r4_hdr_temp, x: -130, y: 24, text: "--", text_font: f_texto, text_color: 0xFFD27A, align: TOP_RIGHT }
+        - button:
+            { id: r4_c_luz1, x: 15, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F0335", text_font: ic_g }, label: { align: BOTTOM_LEFT, text: "LUZ", text_font: f_titulo }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.luz_ambiente_4" } }] }
+        - button:
+            { id: r4_c_ar, x: 275, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0x40C4FF, bg_opa: COVER, border_color: 0xA3E4FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F001B", text_font: ic_g }, label: { id: r4_lbl_sp, align: CENTER, y: 4, text: "--", text_font: f_numero }, button: { align: BOTTOM_LEFT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0374", text_font: ic_p }], on_click: [homeassistant.action: { action: input_number.set_value, data: { entity_id: "input_number.setpoint_ambiente_4" }, data_template: { value: "{{ t }}" }, variables: { t: !lambda 'return id(r4_sp).state - 1;' } }] }, button: { align: BOTTOM_RIGHT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0415", text_font: ic_p }], on_click: [homeassistant.action: { action: input_number.set_value, data: { entity_id: "input_number.setpoint_ambiente_4" }, data_template: { value: "{{ t }}" }, variables: { t: !lambda 'return id(r4_sp).state + 1;' } }] }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.ar_ambiente_4" } }] }
+        - obj:
+            { x: 535, y: 84, width: 250, height: 384, bg_color: 0xFFFFFF, bg_opa: 12%, border_width: 1, border_color: 0xFFFFFF, border_opa: 24%, radius: 24, shadow_width: 0, scrollable: false,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F050F", text_font: ic_g, text_color: 0xFFD27A },
+                        label: { id: r4_lbl_temp, align: CENTER, y: 20, text: "--", text_font: f_numero, text_color: 0xF2F5FF },
+                        label: { align: BOTTOM_LEFT, text: "temperatura", text_font: f_texto, text_color: 0xA6B0C6 }] }
+    - id: sala5
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ambientes] }
+        - label: { x: 100, y: 22, text: "Ambiente 5", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_sala5, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { id: r5_hdr_temp, x: -130, y: 24, text: "--", text_font: f_texto, text_color: 0xFFD27A, align: TOP_RIGHT }
+        - button:
+            { id: r5_c_luz1, x: 15, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F0335", text_font: ic_g }, label: { align: BOTTOM_LEFT, text: "LUZ", text_font: f_titulo }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.luz_ambiente_5" } }] }
+        - button:
+            { id: r5_c_ar, x: 275, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0x40C4FF, bg_opa: COVER, border_color: 0xA3E4FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F001B", text_font: ic_g }, label: { id: r5_lbl_sp, align: CENTER, y: 4, text: "--", text_font: f_numero }, button: { align: BOTTOM_LEFT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0374", text_font: ic_p }], on_click: [homeassistant.action: { action: input_number.set_value, data: { entity_id: "input_number.setpoint_ambiente_5" }, data_template: { value: "{{ t }}" }, variables: { t: !lambda 'return id(r5_sp).state - 1;' } }] }, button: { align: BOTTOM_RIGHT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0415", text_font: ic_p }], on_click: [homeassistant.action: { action: input_number.set_value, data: { entity_id: "input_number.setpoint_ambiente_5" }, data_template: { value: "{{ t }}" }, variables: { t: !lambda 'return id(r5_sp).state + 1;' } }] }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.ar_ambiente_5" } }] }
+        - obj:
+            { x: 535, y: 84, width: 250, height: 384, bg_color: 0xFFFFFF, bg_opa: 12%, border_width: 1, border_color: 0xFFFFFF, border_opa: 24%, radius: 24, shadow_width: 0, scrollable: false,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F050F", text_font: ic_g, text_color: 0xFFD27A },
+                        label: { id: r5_lbl_temp, align: CENTER, y: 20, text: "--", text_font: f_numero, text_color: 0xF2F5FF },
+                        label: { align: BOTTOM_LEFT, text: "temperatura", text_font: f_texto, text_color: 0xA6B0C6 }] }
+    - id: sala6
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ambientes] }
+        - label: { x: 100, y: 22, text: "Ambiente 6", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_sala6, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { id: r6_hdr_temp, x: -130, y: 24, text: "--", text_font: f_texto, text_color: 0xFFD27A, align: TOP_RIGHT }
+        - button:
+            { id: r6_c_luz1, x: 15, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F0335", text_font: ic_g }, label: { align: BOTTOM_LEFT, text: "LUZ", text_font: f_titulo }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.luz_ambiente_6" } }] }
+        - button:
+            { id: r6_c_ar, x: 275, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0x40C4FF, bg_opa: COVER, border_color: 0xA3E4FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F001B", text_font: ic_g }, label: { id: r6_lbl_sp, align: CENTER, y: 4, text: "--", text_font: f_numero }, button: { align: BOTTOM_LEFT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0374", text_font: ic_p }], on_click: [homeassistant.action: { action: input_number.set_value, data: { entity_id: "input_number.setpoint_ambiente_6" }, data_template: { value: "{{ t }}" }, variables: { t: !lambda 'return id(r6_sp).state - 1;' } }] }, button: { align: BOTTOM_RIGHT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0415", text_font: ic_p }], on_click: [homeassistant.action: { action: input_number.set_value, data: { entity_id: "input_number.setpoint_ambiente_6" }, data_template: { value: "{{ t }}" }, variables: { t: !lambda 'return id(r6_sp).state + 1;' } }] }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.ar_ambiente_6" } }] }
+        - obj:
+            { x: 535, y: 84, width: 250, height: 384, bg_color: 0xFFFFFF, bg_opa: 12%, border_width: 1, border_color: 0xFFFFFF, border_opa: 24%, radius: 24, shadow_width: 0, scrollable: false,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F050F", text_font: ic_g, text_color: 0xFFD27A },
+                        label: { id: r6_lbl_temp, align: CENTER, y: 20, text: "--", text_font: f_numero, text_color: 0xF2F5FF },
+                        label: { align: BOTTOM_LEFT, text: "temperatura", text_font: f_texto, text_color: 0xA6B0C6 }] }
+    - id: sala7
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ambientes] }
+        - label: { x: 100, y: 22, text: "Ambiente 7", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_sala7, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { id: r7_hdr_temp, x: -130, y: 24, text: "--", text_font: f_texto, text_color: 0xFFD27A, align: TOP_RIGHT }
+        - button:
+            { id: r7_c_luz1, x: 15, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0xFFB020, bg_opa: COVER, border_color: 0xFFD27A, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F0335", text_font: ic_g }, label: { align: BOTTOM_LEFT, text: "LUZ", text_font: f_titulo }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.luz_ambiente_7" } }] }
+        - button:
+            { id: r7_c_ar, x: 275, y: 84, width: 250, height: 384, checkable: true, checked: { bg_color: 0x40C4FF, bg_opa: COVER, border_color: 0xA3E4FF, text_color: 0x0B0D12 },
+              widgets: [label: { align: TOP_LEFT, text: "\U000F001B", text_font: ic_g }, label: { id: r7_lbl_sp, align: CENTER, y: 4, text: "--", text_font: f_numero }, button: { align: BOTTOM_LEFT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0374", text_font: ic_p }], on_click: [homeassistant.action: { action: input_number.set_value, data: { entity_id: "input_number.setpoint_ambiente_7" }, data_template: { value: "{{ t }}" }, variables: { t: !lambda 'return id(r7_sp).state - 1;' } }] }, button: { align: BOTTOM_RIGHT, width: 96, height: 76, bg_color: 0x000000, bg_opa: 30%, border_width: 0, widgets: [label: { align: CENTER, text: "\U000F0415", text_font: ic_p }], on_click: [homeassistant.action: { action: input_number.set_value, data: { entity_id: "input_number.setpoint_ambiente_7" }, data_template: { value: "{{ t }}" }, variables: { t: !lambda 'return id(r7_sp).state + 1;' } }] }], on_click: [homeassistant.action: { action: homeassistant.toggle, data: { entity_id: "input_boolean.ar_ambiente_7" } }] }
+        - obj:
+            { x: 535, y: 84, width: 250, height: 384, bg_color: 0xFFFFFF, bg_opa: 12%, border_width: 1, border_color: 0xFFFFFF, border_opa: 24%, radius: 24, shadow_width: 0, scrollable: false,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F050F", text_font: ic_g, text_color: 0xFFD27A },
+                        label: { id: r7_lbl_temp, align: CENTER, y: 20, text: "--", text_font: f_numero, text_color: 0xF2F5FF },
+                        label: { align: BOTTOM_LEFT, text: "temperatura", text_font: f_texto, text_color: 0xA6B0C6 }] }
+    - id: ajustes
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: inicio] }
+        - label: { x: 100, y: 22, text: "Ajustes", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_ajustes, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - button:
+            { x: 20, y: 92, width: 370, height: 170,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F00DF", text_font: ic_g }, label: { align: BOTTOM_LEFT, text: "Tela", text_font: f_rotulo }], on_click: [lvgl.page.show: aj_tela] }
+        - button:
+            { x: 410, y: 92, width: 370, height: 170,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F05A9", text_font: ic_g }, label: { align: BOTTOM_LEFT, text: "Rede", text_font: f_rotulo }], on_click: [lvgl.page.show: aj_rede] }
+        - button:
+            { x: 20, y: 278, width: 370, height: 170,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F061A", text_font: ic_g }, label: { align: BOTTOM_LEFT, text: "Sistema", text_font: f_rotulo }], on_click: [script.execute: atualiza_sistema, lvgl.page.show: aj_sistema] }
+        - button:
+            { x: 410, y: 278, width: 370, height: 170,
+              widgets: [label: { align: TOP_LEFT, text: "\U000F0709", text_font: ic_g }, label: { align: BOTTOM_LEFT, text: "Reiniciar", text_font: f_rotulo }], on_click: [lvgl.page.show: aj_reiniciar] }
+    - id: aj_tela
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ajustes] }
+        - label: { x: 100, y: 22, text: "Tela", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_aj_tela, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { x: 28, y: 100, text: "Brilho", text_font: f_texto, text_color: 0xA6B0C6 }
+        - label: { id: lbl_aj_brilho, x: 520, y: 96, width: 252, text: "--", text_font: f_rotulo, text_color: 0xF2F5FF, text_align: RIGHT }
+        - slider:
+            { id: sl_aj_brilho, x: 34, y: 146, width: 732, height: 32, min_value: 5, max_value: 100,
+              on_release: [number.set: { id: n_brilho, value: !lambda 'return x;' }] }
+        - label: { x: 28, y: 216, text: "Apagar a tela após (0 = nunca)", text_font: f_texto, text_color: 0xA6B0C6 }
+        - label: { id: lbl_aj_apagar, x: 520, y: 212, width: 252, text: "--", text_font: f_rotulo, text_color: 0xF2F5FF, text_align: RIGHT }
+        - slider:
+            { id: sl_aj_apagar, x: 34, y: 262, width: 732, height: 32, min_value: 0, max_value: 30,
+              on_release: [number.set: { id: n_apagar, value: !lambda 'return x;' }] }
+        - label: { x: 28, y: 332, text: "Voltar à tela inicial após", text_font: f_texto, text_color: 0xA6B0C6 }
+        - label: { id: lbl_aj_voltar, x: 520, y: 328, width: 252, text: "--", text_font: f_rotulo, text_color: 0xF2F5FF, text_align: RIGHT }
+        - slider:
+            { id: sl_aj_voltar, x: 34, y: 378, width: 732, height: 32, min_value: 10, max_value: 300,
+              on_release: [number.set: { id: n_voltar, value: !lambda 'return x;' }] }
+    - id: aj_rede
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      on_load: [script.execute: atualiza_sistema]
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ajustes] }
+        - label: { x: 100, y: 22, text: "Rede", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_aj_rede, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { x: 28, y: 100, text: "Rede Wi-Fi", text_font: f_texto, text_color: 0xFFB020 }
+        - label: { id: lbl_r_ssid, x: 280, y: 100, width: 500, text: "--", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }
+        - label: { x: 28, y: 156, text: "Sinal", text_font: f_texto, text_color: 0xFFB020 }
+        - label: { id: lbl_r_sinal, x: 280, y: 156, width: 500, text: "--", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }
+        - label: { x: 28, y: 212, text: "Endereço IP", text_font: f_texto, text_color: 0xFFB020 }
+        - label: { id: lbl_r_ip, x: 280, y: 212, width: 500, text: "--", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }
+        - label: { x: 28, y: 268, text: "Home Assistant", text_font: f_texto, text_color: 0xFFB020 }
+        - label: { id: lbl_r_ha, x: 280, y: 268, width: 500, text: "--", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }
+        - button:
+            { x: 20, y: 346, width: 370, height: 110,
+              widgets: [label: { align: LEFT_MID, x: 6, text: "\U000F05A9", text_font: ic_m }, label: { align: CENTER, x: 30, text: "TROCAR REDE", text_font: f_texto }], on_click: [lvgl.page.show: aj_wifi] }
+        - button:
+            { x: 410, y: 346, width: 370, height: 110,
+              widgets: [label: { align: LEFT_MID, x: 6, text: "\U000F0709", text_font: ic_m }, label: { align: CENTER, x: 30, text: "REDE PADRÃO", text_font: f_texto }], on_click: [lvgl.page.show: aj_wifi_padrao] }
+    - id: aj_wifi
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      on_load:
+        - lambda: |-
+            lv_roller_set_options(id(rl_redes), "buscando redes...", LV_ROLLER_MODE_NORMAL);
+            wifi::global_wifi_component->start_scanning();
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: aj_rede] }
+        - label: { x: 100, y: 22, text: "Escolher rede", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_aj_wifi, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - roller:
+            { id: rl_redes, x: 20, y: 90, width: 560, height: 360, options: ["buscando redes..."], visible_row_count: 5,
+              text_font: f_texto, selected: { bg_color: 0xFFB020, text_color: 0x0B0D12 }, bg_color: 0xFFFFFF, bg_opa: 12%,
+              border_width: 1, border_color: 0xFFFFFF, border_opa: 24%, radius: 24, text_color: 0xF2F5FF }
+        - button:
+            { x: 600, y: 90, width: 180, height: 110,
+              widgets: [label: { align: TOP_MID, text: "\U000F0450", text_font: ic_m }, label: { align: BOTTOM_MID, text: "BUSCAR", text_font: f_pequeno }], on_click: [lambda: 'wifi::global_wifi_component->start_scanning();'] }
+        - button:
+            { x: 600, y: 216, width: 180, height: 110,
+              widgets: [label: { align: TOP_MID, text: "\U000F012C", text_font: ic_m }, label: { align: BOTTOM_MID, text: "ESCOLHER", text_font: f_pequeno }], on_click: [script.execute: escolhe_rede] }
+        - label: { x: 600, y: 346, width: 180, text: "A lista leva alguns segundos.", text_font: f_pequeno, text_color: 0xA6B0C6, long_mode: WRAP }
+    - id: aj_wifi_senha
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      on_load:
+        - lambda: 'lv_textarea_set_text(id(ta_senha), "");'
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: aj_wifi] }
+        - label: { x: 100, y: 22, text: "Senha da rede", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_aj_wifi_senha, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - textarea:
+            { id: ta_senha, x: 20, y: 80, width: 520, height: 60, one_line: true, password_mode: true,
+              placeholder_text: "senha", max_length: 63, text_font: f_texto, bg_color: 0xFFFFFF, bg_opa: 14%,
+              border_width: 1, border_color: 0xFFFFFF, border_opa: 30%, radius: 16, text_color: 0xF2F5FF }
+        - button:
+            { x: 552, y: 80, width: 96, height: 60,
+              widgets: [label: { align: CENTER, text: "\U000F0208", text_font: ic_p }], on_click: [lambda: 'lv_textarea_set_password_mode(id(ta_senha), !lv_textarea_get_password_mode(id(ta_senha)));'] }
+        - button:
+            { x: 660, y: 80, width: 120, height: 60,
+              widgets: [label: { align: CENTER, text: "OK", text_font: f_texto }], on_click: [script.execute: aplica_wifi] }
+        - keyboard:
+            { id: kb_senha, x: 0, y: 150, width: 800, height: 330, mode: TEXT_LOWER, textarea: ta_senha,
+              items: { text_font: montserrat_24 } }
+    - id: aj_wifi_aguarde
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - label: { x: 0, y: 120, text: "\U000F05A9", text_font: ic_g, text_color: 0xFFD27A, align: TOP_MID }
+        - label: { x: 0, y: 250, text: "Conectando à nova rede...", text_font: f_titulo, text_color: 0xF2F5FF, align: TOP_MID }
+        - label: { x: 80, y: 310, width: 640, text: "O painel vai reiniciar. Se a senha estiver errada, ele volta sozinho para a rede padrão.", text_font: f_texto, text_color: 0xA6B0C6, long_mode: WRAP, text_align: CENTER }
+    - id: aj_wifi_padrao
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: aj_rede] }
+        - label: { x: 100, y: 22, text: "Rede padrão", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_aj_wifi_padrao, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { x: 0, y: 140, text: "Voltar para a rede configurada de fábrica?", text_font: f_titulo, text_color: 0xF2F5FF, align: TOP_MID }
+        - label: { x: 0, y: 190, text: "O painel reinicia em seguida.", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_MID }
+        - button:
+            { x: 120, y: 290, width: 260, height: 120,
+              widgets: [label: { align: CENTER, text: "Cancelar", text_font: f_texto }], on_click: [lvgl.page.show: aj_rede] }
+        - button:
+            { x: 420, y: 290, width: 260, height: 120,
+              widgets: [label: { align: CENTER, text: "Voltar à padrão", text_font: f_texto }], on_click: [script.execute: rede_padrao] }
+    - id: aj_sistema
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ajustes] }
+        - label: { x: 100, y: 22, text: "Sistema", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_aj_sistema, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { x: 28, y: 100, text: "Placa", text_font: f_texto, text_color: 0xFFB020 }
+        - label: { id: lbl_s_placa, x: 280, y: 100, width: 500, text: "ESP32-S3  ·  16 MB flash  ·  8 MB PSRAM", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }
+        - label: { x: 28, y: 156, text: "Tela", text_font: f_texto, text_color: 0xFFB020 }
+        - label: { id: lbl_s_tela, x: 280, y: 156, width: 500, text: "ESP32-S3-TOUCH-LCD-4.3  ·  800 × 480", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }
+        - label: { x: 28, y: 212, text: "Endereço MAC", text_font: f_texto, text_color: 0xFFB020 }
+        - label: { id: lbl_r_mac, x: 280, y: 212, width: 500, text: "--", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }
+        - label: { x: 28, y: 268, text: "Ligado há", text_font: f_texto, text_color: 0xFFB020 }
+        - label: { id: lbl_s_ligado, x: 280, y: 268, width: 500, text: "--", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }
+        - label: { x: 28, y: 324, text: "Memória interna", text_font: f_texto, text_color: 0xFFB020 }
+        - label: { id: lbl_s_mem, x: 280, y: 324, width: 500, text: "--", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }
+        - label: { x: 28, y: 380, text: "Memória externa", text_font: f_texto, text_color: 0xFFB020 }
+        - label: { id: lbl_s_psram, x: 280, y: 380, width: 500, text: "--", text_font: f_texto, text_color: 0xF2F5FF, long_mode: DOT }
+    - id: aj_reiniciar
+      scrollable: false
+      bg_color: 0x161C3F, bg_grad_color: 0x070910, bg_grad_dir: VER, bg_opa: COVER
+      widgets:
+        - button:
+            { x: 20, y: 14, width: 64, height: 56,
+              widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ajustes] }
+        - label: { x: 100, y: 22, text: "Reiniciar", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { id: hc_aj_reiniciar, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
+        - label: { x: 0, y: 140, text: "Reiniciar o painel agora?", text_font: f_titulo, text_color: 0xF2F5FF, align: TOP_MID }
+        - label: { x: 0, y: 190, text: "Ele volta em cerca de 20 segundos.", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_MID }
+        - button:
+            { x: 120, y: 290, width: 260, height: 120,
+              widgets: [label: { align: CENTER, text: "Cancelar", text_font: f_texto }], on_click: [lvgl.page.show: ajustes] }
+        - button:
+            { x: 420, y: 290, width: 260, height: 120,
+              widgets: [label: { align: CENTER, text: "Reiniciar", text_font: f_rotulo }], on_click: [button.press: reiniciar] }

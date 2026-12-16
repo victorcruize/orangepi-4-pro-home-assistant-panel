@@ -1,0 +1,16 @@
+# ESP-02. Toda a logica esta em comum/sensores-ambiente.yaml; aqui so o nome e a chave da API.
+substitutions:
+  nome: esp-02
+  nome_amigavel: ESP-02
+  chave_api: !secret esp02_api_key
+
+packages:
+  ambiente: !include comum/sensores-ambiente.yaml
+
+# So a rede principal: outra rede usa outra faixa de IP e o Pi nao alcanca a placa.
+wifi:
+  ssid: !remove
+  password: !remove
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password

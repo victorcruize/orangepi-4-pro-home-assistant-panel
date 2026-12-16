@@ -1,0 +1,44 @@
+# Zectrix Note4C - painel e-paper 4 cores. A tela e renderizada pelo Pi; aqui so baixa e mostra.
+substitutions:
+  nome: note4c
+  url: !secret note4c_url
+  token: !secret note4c_token
+
+esphome:
+  name: ${nome}
+  friendly_name: Note4C
+  includes:
+    - firmware/note4c.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          int mv = (int) (id(bat).sample() * 2.0f * 1000.0f);  // divisor 2:1 a confirmar
+          ESP_LOGI("note4c", "bateria ~%d mV", mv);
+          note4c::start("${url}", "${token}", mv);
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: light
+  output_power: 15dB
+
+http_request:
+  timeout: 15s
+
+sensor:
+  - platform: adc
+    id: bat
+    pin: GPIO4
+    attenuation: 12db
+    update_interval: never

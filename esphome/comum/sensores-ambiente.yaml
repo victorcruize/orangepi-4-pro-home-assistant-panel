@@ -1,0 +1,247 @@
+# Modelo de controlador de ambiente: sensores + ar-condicionado por infravermelho (so emissor).
+# Placa: ESP32-S3 N16R8 em placa de bornes (a mesma do esp-01.yaml). Usado por ambiente-N.yaml,
+# que so define nome e chave da API.
+#
+# Sensores (I2C, todos no mesmo par de fios)
+#   BH1750  luminosidade        0x23
+#   SCD40   CO2                 0x62  (temperatura/umidade dele ficam internas: o chip se aquece e as distorce)
+#   SHT3x   temperatura/umidade 0x44  (referencia exposta ao Home Assistant e usada pelo ar)
+#
+# Pinagem (sensores em 3,3 V)
+#   GPIO8  -> SDA dos 3 sensores        GPIO9 -> SCL dos 3 sensores   (mesmos pinos reservados no esp-01.yaml)
+#   GPIO5  -> resistor 100 ohm -> anodo (perna longa) do LED IR; catodo no GND
+#   Sem receptor IR: o ar e comandado por aqui, mas nao acompanha o controle original.
+#   GPIO12 -> I/O do buzzer passivo MH-FMD (VCC 3,3 V, GND). O modulo liga com nivel BAIXO: saida invertida.
+#   GPIO48 = LED RGB da placa (ja soldado)
+#   Evitados: GPIO35-37 (PSRAM octal), 26-32 (flash), 19/20 (USB), 0/3/45/46 (boot).
+esphome:
+  name: ${nome}
+  friendly_name: ${nome_amigavel}
+  comment: Controlador de ambiente (sensores + IR)
+  # Melodia curta quando a placa termina de iniciar; o volume gravado na placa vale para todos os sons.
+  on_boot:
+    priority: -100
+    then:
+      - lambda: 'id(buzzer).set_gain(id(volume_bipe).state / 100.0f);'
+      - rtttl.play: "inicio:d=8,o=6,b=110:c,e,g,4c7"
+
+# Componente proprio do ar Samsung (pasta components/samsung_ac_ir).
+external_components:
+  - source:
+      type: local
+      path: components
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+
+api:
+  encryption:
+    key: ${chave_api}
+  # Envia um comando IR bruto (duracoes em microssegundos; positivo = aceso, negativo = apagado).
+  actions:
+    - action: ir_enviar
+      variables:
+        code: int[]
+      then:
+        - remote_transmitter.transmit_raw:
+            carrier_frequency: 38kHz
+            code: !lambda 'return code;'
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: ${nome}-config
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+i2c:
+  sda: GPIO8
+  scl: GPIO9
+  frequency: 100kHz
+  scan: true
+
+# Buzzer (mesmo pino e mesma logica do esp-01.yaml).
+output:
+  - platform: ledc
+    id: buzzer_saida
+    pin:
+      number: GPIO12
+      inverted: true
+
+rtttl:
+  id: buzzer
+  output: buzzer_saida
+  gain: 30%
+
+number:
+  - platform: template
+    id: volume_bipe
+    name: Volume do bipe
+    icon: mdi:volume-high
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    optimistic: true
+    restore_value: true
+    initial_value: 30
+    on_value:
+      - lambda: 'id(buzzer).set_gain(x / 100.0f);'
+      - rtttl.play: "vol:d=16,o=6,b=200:c"
+
+remote_transmitter:
+  pin: GPIO5
+  carrier_duty_percent: 50%
+  # 144 simbolos de RMT: um comando normal do ar (117 simbolos) cabe inteiro, sem reabastecer no meio.
+  rmt_symbols: 144
+
+sensor:
+  - platform: bh1750
+    name: Luminosidade
+    address: 0x23
+    update_interval: 15s
+  - platform: scd4x
+    address: 0x62
+    update_interval: 30s
+    co2:
+      name: CO2
+    temperature:
+      id: scd_temp
+      internal: true
+    humidity:
+      id: scd_umid
+      internal: true
+  - platform: sht3xd
+    address: 0x44
+    update_interval: 30s
+    temperature:
+      id: temp_ambiente
+      name: Temperatura
+    humidity:
+      id: umid_ambiente
+      name: Umidade
+  - platform: wifi_signal
+    name: Sinal Wi-Fi
+    update_interval: 60s
+  - platform: uptime
+    name: Tempo ligado
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: IP
+
+# LED RGB da propria placa (WS2812 no GPIO48), usado pelo "Identificar" da tela do Pi. Sem controle ele
+# acende sozinho com cor aleatoria; aqui fica apagado ao ligar e disponivel no Home Assistant como luz.
+light:
+  - platform: esp32_rmt_led_strip
+    name: LED da placa
+    pin: GPIO48
+    num_leds: 1
+    rmt_symbols: 48
+    chipset: ws2812
+    rgb_order: GRB
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+
+binary_sensor:
+  - platform: status
+    name: Online
+
+# Biblioteca de padroes de ar, igual a do esp-01.yaml: o seletor "Padrao do ar" diz qual a sala usa.
+# Samsung e Elgin testados em aparelho; os demais vem do suporte do ESPHome e ainda nao foram testados.
+climate:
+  - platform: samsung_ac_ir
+    name: Ar Samsung
+    sensor: temp_ambiente
+    humidity_sensor: umid_ambiente
+    # O envio IR acontece nos primeiros ~100 ms do comando; o bip espera terminar para nao disputar energia/tempo com ele.
+    on_control: &bipe_ok
+      - delay: 250ms
+      - rtttl.play: "ok:d=16,o=6,b=180:e,8g"
+  - platform: tcl112            # Elgin
+    name: Ar Elgin
+    sensor: temp_ambiente
+    on_control: *bipe_ok
+  - platform: midea_ir          # Midea, Springer Midea, Carrier e outras do grupo
+    name: Ar Midea
+    sensor: temp_ambiente
+    on_control: *bipe_ok
+  - platform: gree
+    name: Ar Gree
+    model: yan
+    sensor: temp_ambiente
+    on_control: *bipe_ok
+  - platform: climate_ir_lg
+    name: Ar LG
+    sensor: temp_ambiente
+    on_control: *bipe_ok
+  - platform: daikin
+    name: Ar Daikin
+    sensor: temp_ambiente
+    on_control: *bipe_ok
+  - platform: fujitsu_general
+    name: Ar Fujitsu
+    sensor: temp_ambiente
+    on_control: *bipe_ok
+  - platform: whirlpool         # Consul e Brastemp
+    name: Ar Consul
+    sensor: temp_ambiente
+    on_control: *bipe_ok
+  - platform: coolix            # Komeco, Philco e outras
+    name: Ar Coolix
+    sensor: temp_ambiente
+    on_control: *bipe_ok
+
+select:
+  - platform: template
+    name: Padrao do ar
+    icon: mdi:air-conditioner
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: [Samsung, Elgin, Midea, Gree, LG, Daikin, Fujitsu, Consul, Coolix]
+    initial_option: Elgin
+
+button:
+  - platform: restart
+    name: Reiniciar
+  - platform: template
+    name: Bipe
+    on_press:
+      - rtttl.play: "bipe:d=16,o=6,b=200:c"
+  - platform: template
+    name: Testar buzzer
+    on_press:
+      - rtttl.play: "teste:d=8,o=6,b=180:c,e,g,c7"
+  # Dispara um codigo NEC qualquer so para conferir o LED (pisca visivel na camera do celular).
+  - platform: template
+    name: Testar emissor IR
+    on_press:
+      - remote_transmitter.transmit_nec:
+          address: 0x00FF
+          command: 0x00FF
+          repeat:
+            times: 5
+            wait_time: 100ms
+  # Sinal continuo de ~10 s no pino do emissor, para medir a saida com multimetro em V DC (portadora de 38 kHz, 50%: ~1,6 V).
+  - platform: template
+    name: Testar saida IR para multimetro
+    on_press:
+      - remote_transmitter.transmit_raw:
+          carrier_frequency: 38kHz
+          code: [50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10, 50000, -10]

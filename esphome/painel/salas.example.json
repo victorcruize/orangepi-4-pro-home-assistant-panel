@@ -1,0 +1,61 @@
+[
+ {
+  "nome": "Sala 1",
+  "luz1": "switch.sala_1_luz_1",
+  "luz2": "switch.sala_1_luz_2",
+  "leds": [
+   {
+    "entidade": "light.sala_1_barra_led",
+    "nome": "LED 1"
+   },
+   {
+    "entidade": "light.sala_1_lampadas",
+    "nome": "LED 2"
+   }
+  ],
+  "ar": "climate.sala_1_ar",
+  "tv": "media_player.sala_1_tv",
+  "temperatura": "sensor.sala_1_ar_temperatura"
+ },
+ {
+  "nome": "Sala 2",
+  "luz1": "input_boolean.luz_ambiente_2",
+  "ar": "climate.sala_2_ar",
+  "temperatura": "sensor.sala_2_ar_temperatura"
+ },
+ {
+  "nome": "Ambiente 3",
+  "luz1": "input_boolean.luz_ambiente_3",
+  "ar_toggle": "input_boolean.ar_ambiente_3",
+  "ar_setpoint": "input_number.setpoint_ambiente_3",
+  "temperatura": "sensor.temperatura_ambiente_3"
+ },
+ {
+  "nome": "Ambiente 4",
+  "luz1": "input_boolean.luz_ambiente_4",
+  "ar_toggle": "input_boolean.ar_ambiente_4",
+  "ar_setpoint": "input_number.setpoint_ambiente_4",
+  "temperatura": "sensor.temperatura_ambiente_4"
+ },
+ {
+  "nome": "Ambiente 5",
+  "luz1": "input_boolean.luz_ambiente_5",
+  "ar_toggle": "input_boolean.ar_ambiente_5",
+  "ar_setpoint": "input_number.setpoint_ambiente_5",
+  "temperatura": "sensor.temperatura_ambiente_5"
+ },
+ {
+  "nome": "Ambiente 6",
+  "luz1": "input_boolean.luz_ambiente_6",
+  "ar_toggle": "input_boolean.ar_ambiente_6",
+  "ar_setpoint": "input_number.setpoint_ambiente_6",
+  "temperatura": "sensor.temperatura_ambiente_6"
+ },
+ {
+  "nome": "Ambiente 7",
+  "luz1": "input_boolean.luz_ambiente_7",
+  "ar_toggle": "input_boolean.ar_ambiente_7",
+  "ar_setpoint": "input_number.setpoint_ambiente_7",
+  "temperatura": "sensor.temperatura_ambiente_7"
+ }
+]

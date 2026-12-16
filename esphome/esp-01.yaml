@@ -215,6 +215,14 @@ remote_transmitter:
   # (DMA na transmissao foi testado e nao emite nesta placa.)
   rmt_symbols: 144
 
+# Barramento dos sensores de temperatura/umidade (SHT3x) e CO2 (SCD40): SDA no GPIO8, SCL no GPIO9, 3,3 V.
+# O scan registra no log o endereco de cada sensor que responder (SHT3x 0x44, SCD40 0x62, BH1750 0x23).
+i2c:
+  sda: GPIO8
+  scl: GPIO9
+  frequency: 100kHz
+  scan: true
+
 sensor:
   # Temperatura e umidade do ambiente, lidas pelo proprio ar e trazidas do Home Assistant.
   # Serao trocadas por um sensor ligado a este controlador quando ele existir.
@@ -226,6 +234,29 @@ sensor:
     id: umid_ambiente
     entity_id: sensor.sala_1_ar_umidade
     internal: true
+  # CO2 (SCD40, 0x62). Temperatura e umidade do chip ja vem compensadas do aquecimento interno (offset de 4 C do proprio chip);
+  # servem de leitura provisoria ate o SHT3x ser ligado.
+  - platform: scd4x
+    address: 0x62
+    update_interval: 30s
+    co2:
+      name: CO2
+    # A placa aquece o chip (interno ~59 C): a leitura vem alta. Ajuste fino em "Ajuste da temperatura" (HA, sem regravar);
+    # a umidade e recalculada para a temperatura corrigida (mesmo vapor de agua, Magnus).
+    temperature:
+      id: scd_temp
+      name: Temperatura
+      filters:
+        - lambda: 'return x + id(ajuste_temp).state;'
+    humidity:
+      id: scd_umid
+      name: Umidade
+      filters:
+        - lambda: |-
+            float t_raw = id(scd_temp).raw_state;
+            float t_cor = t_raw + id(ajuste_temp).state;
+            float r = x * expf(17.62f * t_raw / (243.12f + t_raw)) / expf(17.62f * t_cor / (243.12f + t_cor));
+            return r > 100.0f ? 100.0f : r;
   # Tensão na saída analógica do MQ. O divisor entrega 2/3 da tensão, daí o fator 1,5.
   # É uma leitura relativa: sobe com a concentração de gás, mas não é uma medida calibrada.
   - platform: adc
@@ -330,6 +361,19 @@ rtttl:
 
 # Volume de todos os sons da placa. Fica gravado nela; o painel 3,5" ajusta pelo botao Som do controlador.
 number:
+  - platform: template
+    id: ajuste_temp
+    name: Ajuste da temperatura
+    icon: mdi:thermometer-minus
+    entity_category: config
+    unit_of_measurement: "°C"
+    min_value: -15
+    max_value: 5
+    step: 0.1
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: -4.0
   - platform: template
     id: volume_bipe
     name: Volume do bipe
