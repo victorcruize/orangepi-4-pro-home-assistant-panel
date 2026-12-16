@@ -31,7 +31,7 @@ ap.add_argument("--clima", default="weather.forecast_home")
 ap.add_argument("--bpp", type=int, default=4, choices=(1, 2, 4, 8), help="niveis de suavizacao das fontes (8 = mais nitido em telas grandes)")
 ap.add_argument("--densidade", type=float, default=1.0, help="escala dos textos e icones (0,85 para telas de 7 pol., que tem menos pixels por centimetro)")
 ap.add_argument("--hub", action="store_true", help="paginas do Hub (Pi): saude do Pi e comandos de manutencao")
-ap.add_argument("--controladores", default="", help='ex.: "esp_01=Garagem:bipe,esp_02=Ambiente 5" (nome no HA = ambiente[:bipe])')
+ap.add_argument("--controladores", default="", help='ex.: "esp_01=Garagem:bipe,esp_02=Estúdio" (nome no HA = ambiente[:bipe])')
 ap.add_argument("--placa", default="s3", choices=("s3", "p4"), help="p4 = Guition JC1060P470 1024x600 (layout_p4.py)")
 ap.add_argument("--diagnostico", action="store_true", help="p4: alterna as telas sozinho e registra a taxa de quadros no log")
 ap.add_argument("--fundo", default="fundo_p4.png", help="p4: imagem de fundo (1024x600) em fundos/ no servidor")
@@ -68,7 +68,7 @@ def T(s, **kw):
 IC = dict(luz="F0335", led="F1051", ar="F001B", tv="F0502", cfg="F0493", wifi="F05A9", home="F02DC", voltar="F004D",
           temp="F050F", brilho="F00DF", reiniciar="F0709", chip="F061A", power="F0425", grade="F11D9", buscar="F0450",
           olho="F0208", ok="F012C", mais="F0415", menos="F0374", seta="F0142", sol="F0599", noite="F0594",
-          parcial="F0595", nublado="F0590", chuva="F0597", pancada="F0596", raio="F0593", raiochuva="F067E",
+          parcial="F0595", parcial_noite="F0F31", nublado="F0590", chuva="F0597", pancada="F0596", raio="F0593", raiochuva="F067E",
           neblina="F0591", neve="F0598", vento="F059D", granizo="F0592", sono="F04B2", umid="F058E", servidor="F048B", antena="F0003", volume="F057E",
           cima="F0143", baixo="F0140", esq="F0141", mudo="F0581", menu="F035C", volmenos="F075E", volmais="F075D")
 
@@ -1063,9 +1063,14 @@ text_sensor:
           text: !lambda |-
             static const char *k[] = {"sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "lightning",
                                       "lightning-rainy", "fog", "windy", "windy-variant", "snowy", "hail"};
-            static const char *v[] = {"\\U000F0599", "\\U000F0594", "\\U000F0595", "\\U000F0590", "\\U000F0597", "\\U000F0596",
+            static const char *d[] = {"\\U000F0599", "\\U000F0594", "\\U000F0595", "\\U000F0590", "\\U000F0597", "\\U000F0596",
                                       "\\U000F0593", "\\U000F067E", "\\U000F0591", "\\U000F059D", "\\U000F059D", "\\U000F0598", "\\U000F0592"};
-            for (int i = 0; i < 13; i++) if (x == k[i]) return std::string(v[i]);
+            const bool noite = id(st_sol).state == "below_horizon";
+            for (int i = 0; i < 13; i++) if (x == k[i]) {
+              if (noite && i == 0) return std::string("\\U000F0594");
+              if (noite && i == 2) return std::string("\\U000F0F31");
+              return std::string(d[i]);
+            }
             return std::string("\\U000F0590");
   - platform: wifi_info
     ssid: { id: ti_ssid, on_value: [lvgl.label.update: { id: lbl_r_ssid, text: !lambda 'return x;' }] }
@@ -1088,6 +1093,19 @@ text_sensor:
             }
             if (n == 0) out = "nenhuma rede encontrada";
             lv_roller_set_options(id(rl_redes)->obj, out.c_str(), LV_ROLLER_MODE_NORMAL);
+
+  - platform: homeassistant
+    id: st_sol
+    entity_id: sun.sun
+    on_value:
+      - lvgl.label.update:
+          id: lbl_clima_ic
+          text: !lambda |-
+            const std::string &c = id(st_clima).state;
+            const bool noite = x == "below_horizon";
+            if (c == "sunny") return std::string(noite ? "\\U000F0594" : "\\U000F0599");
+            if (c == "partlycloudy") return std::string(noite ? "\\U000F0F31" : "\\U000F0595");
+            return std::string(lv_label_get_text(id(lbl_clima_ic)));
 
 sensor:
 @sn@

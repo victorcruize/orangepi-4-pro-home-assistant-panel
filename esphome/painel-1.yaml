@@ -721,7 +721,7 @@ lvgl:
               widgets: [label: { align: TOP_LEFT, width: 150, text: "Ambiente 4", text_font: f_texto, long_mode: DOT }, label: { id: t4_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t4_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t4_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala4] }
         - button:
             { id: t5, x: 15, y: 282, width: 185, height: 184,
-              widgets: [label: { align: TOP_LEFT, width: 150, text: "Ambiente 5", text_font: f_texto, long_mode: DOT }, label: { id: t5_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t5_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t5_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala5] }
+              widgets: [label: { align: TOP_LEFT, width: 150, text: "Estúdio", text_font: f_texto, long_mode: DOT }, label: { id: t5_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t5_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t5_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala5] }
         - button:
             { id: t6, x: 210, y: 282, width: 185, height: 184,
               widgets: [label: { align: TOP_LEFT, width: 150, text: "Ambiente 6", text_font: f_texto, long_mode: DOT }, label: { id: t6_temp, align: LEFT_MID, y: 6, text: "--", text_font: f_titulo }, label: { id: t6_ic_luz, align: BOTTOM_LEFT, text: "\U000F0335", text_font: ic_p, text_color: 0x7A859F }, label: { id: t6_ic_ar, align: BOTTOM_LEFT, x: 46, text: "\U000F001B", text_font: ic_p, text_color: 0x7A859F }], on_click: [lvgl.page.show: sala6] }
@@ -1013,7 +1013,7 @@ lvgl:
         - button:
             { x: 20, y: 14, width: 64, height: 56,
               widgets: [label: { align: CENTER, text: "\U000F004D", text_font: ic_p }], on_click: [lvgl.page.show: ambientes] }
-        - label: { x: 100, y: 22, text: "Ambiente 5", text_font: f_titulo, text_color: 0xF2F5FF }
+        - label: { x: 100, y: 22, text: "Estúdio", text_font: f_titulo, text_color: 0xF2F5FF }
         - label: { id: hc_sala5, x: -28, y: 24, text: "--:--", text_font: f_texto, text_color: 0xA6B0C6, align: TOP_RIGHT }
         - label: { id: r5_hdr_temp, x: -130, y: 24, text: "--", text_font: f_texto, text_color: 0xFFD27A, align: TOP_RIGHT }
         - button:

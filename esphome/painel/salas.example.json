@@ -38,7 +38,7 @@
   "temperatura": "sensor.temperatura_ambiente_4"
  },
  {
-  "nome": "Ambiente 5",
+  "nome": "Estúdio",
   "luz1": "input_boolean.luz_ambiente_5",
   "ar_toggle": "input_boolean.ar_ambiente_5",
   "ar_setpoint": "input_number.setpoint_ambiente_5",

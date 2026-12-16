@@ -53,9 +53,9 @@ def tela(data, carimbo, pct, temp, cond, minmax, icone, salas):
 ic_sol = lambda d, x, y: (sol(d, x - 12, y - 12, 12), nuvem(d, x + 7, y + 9, 1.05, BR))
 ic_chuva = lambda d, x, y: chuva(d, x, y + 2)
 A = tela("sáb 14 nov", "20:40", 87, 27, "parcialmente nublado", "mín 19°  máx 29°", ic_sol,
-         [("Garagem", "24,8", 540), ("Ambiente 5", "25,5", 466), ("Escritório", "23,1", 612)])
+         [("Garagem", "24,8", 540), ("Estúdio", "25,5", 466), ("Escritório", "23,1", 612)])
 B = tela("dom 15 nov", "06:30", 12, 21, "chuva fraca", "mín 18°  máx 23°", ic_chuva,
-         [("Garagem", "22,0", 1180), ("Ambiente 5", "22,4", 760), ("Escritório", "21,6", 590)])
+         [("Garagem", "22,0", 1180), ("Estúdio", "22,4", 760), ("Escritório", "21,6", 590)])
 S, G = 2, 28
 comp = Image.new("RGB", (W * S * 2 + G * 3, H * S + G * 2), (214, 212, 204))
 for i, im in enumerate((A, B)):

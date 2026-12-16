@@ -339,6 +339,11 @@ def finalizar(g, txt):
     a = txt.index(marca)
     b = txt.index("  - platform: wifi_info", a)
     txt = txt[:b] + txt[a:b].replace("lbl_clima_ic", "lbl_rep_ic") + txt[b:]
+    # o icone do repouso tambem troca dia/noite quando o sol nasce ou se poe
+    i_sol = txt.index("    id: st_sol")
+    a2 = txt.index("      - lvgl.label.update:\n          id: lbl_clima_ic\n", i_sol)
+    b2 = txt.index("\nsensor:\n", a2) + 1
+    txt = txt[:b2] + txt[a2:b2].replace("lbl_clima_ic", "lbl_rep_ic") + txt[b2:]
     linha = """      - lvgl.label.update: { id: lbl_clima_temp, text: !lambda 'return str_sprintf("%.0f°", x);' }\n"""
     troca(linha, linha + linha.replace("lbl_clima_temp", "lbl_rep_temp"))
     troca('"%.0f%% umidade"', '"%.0f%%"')
