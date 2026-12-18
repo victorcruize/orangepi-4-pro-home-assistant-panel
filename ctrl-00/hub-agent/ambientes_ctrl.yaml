@@ -12,7 +12,7 @@ input_text:
   ambiente_2_nome: { name: "Ambiente 2 nome", max: 24, icon: mdi:label }
   ambiente_3_nome: { name: "Ambiente 3 nome", max: 24, icon: mdi:label }
   ambiente_4_nome: { name: "Ambiente 4 nome", max: 24, icon: mdi:label }
-  ambiente_5_nome: { name: "Estúdio nome", max: 24, icon: mdi:label }
+  ambiente_5_nome: { name: "Ambiente 5 nome", max: 24, icon: mdi:label }
   ambiente_6_nome: { name: "Ambiente 6 nome", max: 24, icon: mdi:label }
   ambiente_7_nome: { name: "Ambiente 7 nome", max: 24, icon: mdi:label }
   ambiente_8_nome: { name: "Ambiente 8 nome", max: 24, icon: mdi:label }

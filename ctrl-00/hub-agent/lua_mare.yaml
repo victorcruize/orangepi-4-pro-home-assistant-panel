@@ -1,0 +1,65 @@
+# Fase da lua (calculada aqui, sem servico externo) e mare atual (serie horaria da API gratuita Open-Meteo Marine).
+# A posicao vem da zona "home" do proprio HA, arredondada a 0,1 grau (~10 km): nenhuma coordenada fica neste arquivo.
+# sensor.mare_serie (serie horaria de altura do mar) e publicado por mare_fetch.py a cada hora (timer systemd no Pi):
+# o HA so carregaria um "rest:" novo com reinicio, e assim nao precisa reiniciar.
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+      - trigger: state
+        entity_id: sensor.mare_serie
+      - trigger: homeassistant
+        event: start
+    sensor:
+      - name: Mare altura
+        unique_id: mare_altura
+        unit_of_measurement: m
+        state_class: measurement
+        state: >-
+          {% set a = state_attr('sensor.mare_serie','sea_level_height_msl') %}
+          {% set t = state_attr('sensor.mare_serie','epoch') %}
+          {% set ns = namespace(v=none) %}
+          {% if a and t %}
+            {% set n = as_timestamp(now()) %}
+            {% for i in range(0, t | length - 1) %}
+              {% set t0 = t[i] %}{% set t1 = t[i+1] %}
+              {% if ns.v is none and t0 <= n and n < t1 and a[i] is not none and a[i+1] is not none %}
+                {% set ns.v = a[i] + (a[i+1] - a[i]) * (n - t0) / (t1 - t0) %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {{ ns.v | round(2) if ns.v is not none else 'unknown' }}
+      - name: Mare proxima
+        unique_id: mare_proxima
+        state: >-
+          {% set a = state_attr('sensor.mare_serie','sea_level_height_msl') %}
+          {% set t = state_attr('sensor.mare_serie','epoch') %}
+          {% set ns = namespace(v='unknown') %}
+          {% if a and t %}
+            {% set n = as_timestamp(now()) %}
+            {% for i in range(1, t | length - 1) %}
+              {% if ns.v == 'unknown' and t[i] > n and a[i-1] is not none and a[i] is not none and a[i+1] is not none %}
+                {% if a[i] >= a[i-1] and a[i] > a[i+1] %}{% set ns.v = 'cheia ' ~ (t[i] | timestamp_custom('%H:%M', true)) %}
+                {% elif a[i] <= a[i-1] and a[i] < a[i+1] %}{% set ns.v = 'vazante ' ~ (t[i] | timestamp_custom('%H:%M', true)) %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {{ ns.v }}
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/10"
+      - trigger: homeassistant
+        event: start
+    sensor:
+      - name: Lua fase
+        unique_id: lua_fase
+        state: >-
+          {% set d = ((as_timestamp(now()) - 947182440) / 86400) % 29.530588853 %}
+          {{ 'nova' if d < 1.0 else 'crescente_inicial' if d < 6.4 else 'quarto_crescente' if d < 8.4 else 'crescente_final' if d < 13.9 else 'cheia' if d < 15.9 else 'minguante_inicial' if d < 21.15 else 'quarto_minguante' if d < 23.15 else 'minguante_final' if d < 28.5 else 'nova' }}
+      - name: Lua iluminacao
+        unique_id: lua_iluminacao
+        unit_of_measurement: "%"
+        state: >-
+          {% set d = ((as_timestamp(now()) - 947182440) / 86400) % 29.530588853 %}
+          {{ ((1 - cos(2 * pi * d / 29.530588853)) / 2 * 100) | round(0) }}

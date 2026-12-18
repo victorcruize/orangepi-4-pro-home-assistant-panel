@@ -37,6 +37,8 @@ ap.add_argument("--diagnostico", action="store_true", help="p4: alterna as telas
 ap.add_argument("--fundo", default="fundo_p4.png", help="p4: imagem de fundo (1024x600) em fundos/ no servidor")
 ap.add_argument("--buffer", default="100%", help="p4: tamanho do buffer de desenho do LVGL (parcial, ex. 13%%, cabe no cache L2)")
 ap.add_argument("--turbo", action="store_true", help="p4: codigo e dados na PSRAM, CPU a 400 MHz e cache L2 maior")
+ap.add_argument("--bateria", type=int, default=0, help="GPIO do ADC que le a bateria de litio por um divisor (Waveshare 7pol: 6 = conector Sensor AD); 0 = sem bateria")
+ap.add_argument("--bateria-divisor", type=float, default=3.0, help="relacao do divisor de tensao (200k+100k = 3)")
 ap.add_argument("--marca", default="HUB", help="texto da tela de abertura (nome da marca/instalacao)")
 ap.add_argument("--sem-abertura", action="store_true", help="nao toca a animacao de abertura ao ligar")
 args = ap.parse_args()
@@ -70,10 +72,22 @@ IC = dict(luz="F0335", led="F1051", ar="F001B", tv="F0502", cfg="F0493", wifi="F
           olho="F0208", ok="F012C", mais="F0415", menos="F0374", seta="F0142", sol="F0599", noite="F0594",
           parcial="F0595", parcial_noite="F0F31", nublado="F0590", chuva="F0597", pancada="F0596", raio="F0593", raiochuva="F067E",
           neblina="F0591", neve="F0598", vento="F059D", granizo="F0592", sono="F04B2", umid="F058E", servidor="F048B", antena="F0003", volume="F057E",
-          cima="F0143", baixo="F0140", esq="F0141", mudo="F0581", menu="F035C", volmenos="F075E", volmais="F075D")
+          cima="F0143", baixo="F0140", esq="F0141", mudo="F0581", menu="F035C", volmenos="F075E", volmais="F075D",
+          mare="F078D", lua_nova="F0F64", lua_c1="F0F67", lua_q1="F0F61", lua_g1="F0F68", lua_cheia="F0F62", lua_g2="F0F66", lua_q2="F0F63", lua_c2="F0F65")
+
+if args.bateria:
+    IC.update(bat0="F008E", bat1="F007A", bat2="F007B", bat3="F007C", bat4="F007D", bat5="F007E", bat6="F007F", bat7="F0080", bat8="F0081",
+              bat9="F0082", bat10="F0079", bat_alerta="F0083", bat_c0="F089F", bat_c1="F089C", bat_c2="F0086", bat_c3="F0087",
+              bat_c4="F0088", bat_c5="F089D", bat_c6="F0089", bat_c7="F089E", bat_c8="F008A", bat_c9="F008B", bat_c10="F0085")
 
 
 def tv_cmd(r, key):
+    if key == "KEY_POWER":
+        # TV desligada de vez nao ouve o remote: liga por media_player.turn_on (HA envia WoL + KEY_POWER); ligada, KEY_POWER desliga
+        k = SALAS.index(r) + 1
+        return (f'if: {{ condition: {{ lambda: "return id(r{k}_tvs).state;" }}, '
+                f'then: [homeassistant.action: {{ action: remote.send_command, data: {{ entity_id: "{r["tv_remote"]}", command: KEY_POWER }} }}], '
+                f'else: [homeassistant.action: {{ action: media_player.turn_on, data: {{ entity_id: "{r["tv"]}" }} }}] }}')
     return f'homeassistant.action: {{ action: remote.send_command, data: {{ entity_id: "{r["tv_remote"]}", command: {key} }} }}'
 
 
@@ -260,6 +274,11 @@ for n, r in enumerate(SALAS, 1):
     on_value:
       - lvgl.label.update: { id: r@n@_lbl_sp, text: !lambda 'return str_sprintf("%.0f°", x);' }
 """, n=n, e=r.get("ar_setpoint", "input_number.indefinido")))
+    if r.get("tv") and r.get("tv_remote"):
+        BS.append(T("""  - platform: homeassistant
+    id: r@n@_tvs
+    entity_id: "@e@"
+""", n=n, e=r["tv"]))
     if r.get("tv") and not r.get("tv_remote"):
         BS.append(T("""  - platform: homeassistant
     id: r@n@_tv
@@ -366,14 +385,18 @@ page("inicio")
 emit(free_label("Boa noite", 36, 32, "f_titulo", AMBAR, "lbl_saudacao"))
 emit(free_label("--:--", 30, 59, "f_relogio", "0xF2F5FF", "lbl_relogio"))
 emit(free_label("", 36, 240, "f_titulo", "0xA6B0C6", "lbl_data", w=470))
-emit(f"        - obj:\n            {{ x: 528, y: 32, width: 240, height: 240, {GLASS}, scrollable: false, pad_all: 20,\n"
+emit(f"        - obj:\n            {{ x: 472, y: 32, width: 296, height: 240, {GLASS}, scrollable: false, pad_all: 20,\n"
      f"              widgets: [{lab(g('nublado'), 'ic_g', 'TOP_LEFT', -6, -8, '0xFFD27A', 'lbl_clima_ic')},\n"
      f"                        {lab('--', 'f_numero', 'TOP_RIGHT', 0, 0, '0xF2F5FF', 'lbl_clima_temp')},\n"
-     f"                        {lab('', 'f_pequeno', 'TOP_LEFT', 0, 92, '0xA6B0C6', 'lbl_clima', 200, 'long_mode: DOT')},\n"
+     f"                        {lab('', 'f_pequeno', 'TOP_LEFT', 0, 92, '0xA6B0C6', 'lbl_clima', 256, 'long_mode: DOT')},\n"
      f"                        {lab(g('umid'), 'ic_p', 'BOTTOM_LEFT', 0, -40, CIANO2)},\n"
      f"                        {lab('--', 'f_texto', 'BOTTOM_LEFT', 44, -42, '0xF2F5FF', 'lbl_clima_umid')},\n"
      f"                        {lab(g('vento'), 'ic_p', 'BOTTOM_LEFT', 0, 0, CIANO2)},\n"
-     f"                        {lab('--', 'f_texto', 'BOTTOM_LEFT', 44, -2, '0xF2F5FF', 'lbl_clima_vento')}] }}\n")
+     f"                        {lab('--', 'f_texto', 'BOTTOM_LEFT', 44, -2, '0xF2F5FF', 'lbl_clima_vento')},\n"
+     f"                        {lab(g('lua_cheia'), 'ic_p', 'BOTTOM_LEFT', 150, -40, CIANO2, 'lbl_clima_lua_i')},\n"
+     f"                        {lab('--', 'f_texto', 'BOTTOM_LEFT', 194, -42, '0xF2F5FF', 'lbl_clima_lua')},\n"
+     f"                        {lab(g('mare'), 'ic_p', 'BOTTOM_LEFT', 150, 0, CIANO2)},\n"
+     f"                        {lab('--', 'f_texto', 'BOTTOM_LEFT', 194, -2, '0xF2F5FF', 'lbl_clima_mare')}] }}\n")
 emit(gbtn("bt_ini_amb", 32, 304, 736, 144,
           [lab(g("grade"), "ic_g", "LEFT_MID", 16, 0), lab("AMBIENTES", "f_rotulo", "CENTER", 0, 0)],
           "lvgl.page.show: ambientes", extra=", pad_all: 10"))
@@ -709,14 +732,20 @@ emit(free_label("O painel reinicia em seguida.", 0, 190, "f_texto", "0xA6B0C6", 
 emit(gbtn(None, 120, 290, 260, 120, [lab("Cancelar", "f_texto")], "lvgl.page.show: aj_rede"))
 emit(gbtn(None, 420, 290, 260, 120, [lab("Voltar à padrão", "f_texto")], "script.execute: rede_padrao", False, VERDE, VERDE2))
 
-page("aj_sistema")
+page("aj_sistema", "      on_load: [script.execute: atualiza_sistema]\n" if args.bateria else "")
 header("aj_sistema", "Sistema", "ajustes")
-info_row("Placa", "lbl_s_placa", 100, "ESP32-S3  ·  16 MB flash  ·  8 MB PSRAM")
-info_row("Tela", "lbl_s_tela", 156, args.tela + "  ·  800 × 480")
-info_row("Endereço MAC", "lbl_r_mac", 212)
-info_row("Ligado há", "lbl_s_ligado", 268)
-info_row("Memória interna", "lbl_s_mem", 324)
-info_row("Memória externa", "lbl_s_psram", 380)
+_dy = 48 if args.bateria else 56
+_y0 = 84 if args.bateria else 100
+info_row("Placa", "lbl_s_placa", _y0, "ESP32-S3  ·  16 MB flash  ·  8 MB PSRAM")
+info_row("Tela", "lbl_s_tela", _y0 + _dy, args.tela + "  ·  800 × 480")
+info_row("Endereço MAC", "lbl_r_mac", _y0 + 2 * _dy)
+info_row("Ligado há", "lbl_s_ligado", _y0 + 3 * _dy)
+info_row("Memória interna", "lbl_s_mem", _y0 + 4 * _dy)
+info_row("Memória externa", "lbl_s_psram", _y0 + 5 * _dy)
+if args.bateria:
+    emit(free_label("Bateria", 28, _y0 + 6 * _dy, "f_texto", AMBAR))
+    emit(free_label("\\U000F008E", 280, _y0 + 6 * _dy - 4, "ic_p", "0xF2F5FF", "lbl_s_bat_i"))
+    emit(free_label("--", 326, _y0 + 6 * _dy, "f_texto", "0xF2F5FF", "lbl_s_bat", 450, "long_mode: DOT"))
 
 page("aj_reiniciar")
 header("aj_reiniciar", "Reiniciar", "ajustes")
@@ -724,6 +753,111 @@ emit(free_label("Reiniciar o painel agora?", 0, 140, "f_titulo", "0xF2F5FF", Non
 emit(free_label("Ele volta em cerca de 20 segundos.", 0, 190, "f_texto", "0xA6B0C6", None, None, "align: TOP_MID"))
 emit(gbtn(None, 120, 290, 260, 120, [lab("Cancelar", "f_texto")], "lvgl.page.show: ajustes"))
 emit(gbtn(None, 420, 290, 260, 120, [lab("Reiniciar", "f_rotulo")], "button.press: reiniciar", False, "0xE05A5A", "0xFF9A9A"))
+
+# ======================================================================== lua e mare no widget da tela inicial (S3)
+if args.placa != "p4":
+    TS.append("""  - platform: homeassistant
+    id: st_lua_fase
+    entity_id: sensor.lua_fase
+    on_value:
+      - lvgl.label.update:
+          id: lbl_clima_lua_i
+          text: !lambda |-
+            // hemisferio sul: a parte iluminada da lua crescente fica a esquerda
+            static const char *k[] = {"nova", "crescente_inicial", "quarto_crescente", "crescente_final", "cheia", "minguante_inicial", "quarto_minguante", "minguante_final"};
+            static const char *g[] = {"\\U000F0F64", "\\U000F0F65", "\\U000F0F63", "\\U000F0F66", "\\U000F0F62", "\\U000F0F68", "\\U000F0F61", "\\U000F0F67"};
+            for (int i = 0; i < 8; i++) if (x == k[i]) return std::string(g[i]);
+            return std::string("\\U000F0F62");
+""")
+    SN.append("""  - platform: homeassistant
+    id: st_mare_alt
+    entity_id: sensor.mare_altura
+    on_value:
+      - lvgl.label.update:
+          id: lbl_clima_mare
+          text: !lambda |-
+            if (std::isnan(x)) return std::string("--");
+            std::string t = str_sprintf("%.1f m", x);
+            for (auto &c : t) if (c == '.') c = ',';
+            return t;
+  - platform: homeassistant
+    id: st_lua_ilum
+    entity_id: sensor.lua_iluminacao
+    on_value:
+      - lvgl.label.update: { id: lbl_clima_lua, text: !lambda 'return str_sprintf("%.0f%%", x);' }
+""")
+
+# ======================================================================== bateria de litio (so com --bateria)
+if args.bateria:
+    GLOBALS.append("  - { id: bat_ref, type: float, initial_value: '0' }")
+    GLOBALS.append("  - { id: bat_modo, type: int, initial_value: '0' }      # 0 medindo, 1 carregando, 2 na bateria")
+    SN.append(f"""  - platform: adc
+    pin: GPIO{args.bateria}
+    id: bat_v
+    name: "Bateria tensao"
+    unit_of_measurement: V
+    accuracy_decimals: 2
+    attenuation: 12db
+    update_interval: 5s
+    filters:
+      - multiply: {args.bateria_divisor}
+      - sliding_window_moving_average: {{ window_size: 12, send_every: 3 }}
+    on_value:
+      - lambda: |-
+          static const float v[] = {{3.30f, 3.45f, 3.55f, 3.61f, 3.67f, 3.70f, 3.72f, 3.74f, 3.77f, 3.79f, 3.82f, 3.84f, 3.87f, 3.91f, 3.95f, 3.98f, 4.02f, 4.08f, 4.11f, 4.15f, 4.20f}};
+          static const float p[] = {{0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100}};
+          float pct = 100;
+          if (x <= v[0]) pct = 0;
+          else for (int i = 1; i < 21; i++) if (x <= v[i]) {{ pct = p[i - 1] + (p[i] - p[i - 1]) * (x - v[i - 1]) / (v[i] - v[i - 1]); break; }}
+          id(bat_pct).publish_state(pct);
+      - script.execute: atualiza_bateria
+  - platform: template
+    id: bat_pct
+    name: "Bateria"
+    unit_of_measurement: "%"
+    device_class: battery
+    accuracy_decimals: 0
+    state_class: measurement
+""")
+    TS.append("""  - platform: template
+    id: bat_estado
+    name: "Bateria estado"
+""")
+    XS += """  - id: atualiza_bateria
+    then:
+      - lambda: |-
+          const float v = id(bat_v).state;
+          const char *e = (std::isnan(v) || v < 2.8f || v > 4.5f) ? "sem leitura" : (v >= 4.17f && id(bat_modo) != 2) ? "cheia" : id(bat_modo) == 1 ? "carregando" : id(bat_modo) == 2 ? "na bateria" : "medindo";
+          if (id(bat_estado).state != e) id(bat_estado).publish_state(e);
+      - lvgl.label.update:
+          id: lbl_s_bat
+          text: !lambda |-
+            const float v = id(bat_v).state;
+            if (std::isnan(v) || v < 2.8f || v > 4.5f) return std::string("sem leitura (ligar fio do TP1 ao conector Sensor AD)");
+            std::string t = str_sprintf("%.0f%%  ·  %.2f V  ·  ", id(bat_pct).state, v);
+            for (auto &c : t) if (c == '.') c = ',';
+            return t + id(bat_estado).state;
+      - lvgl.label.update:
+          id: lbl_s_bat_i
+          text: !lambda |-
+            static const char *n[] = {"\\U000F008E", "\\U000F007A", "\\U000F007B", "\\U000F007C", "\\U000F007D", "\\U000F007E", "\\U000F007F", "\\U000F0080", "\\U000F0081", "\\U000F0082", "\\U000F0079"};
+            static const char *c[] = {"\\U000F089F", "\\U000F089C", "\\U000F0086", "\\U000F0087", "\\U000F0088", "\\U000F089D", "\\U000F0089", "\\U000F089E", "\\U000F008A", "\\U000F008B", "\\U000F0085"};
+            const float v = id(bat_v).state;
+            if (std::isnan(v) || v < 2.8f || v > 4.5f) return std::string("\\U000F0091");
+            int b = (int) (id(bat_pct).state / 10.0f + 0.5f); if (b > 10) b = 10; if (b < 0) b = 0;
+            return std::string(id(bat_modo) == 1 || (v >= 4.17f && id(bat_modo) != 2) ? c[b] : n[b]);
+  - id: bateria_tendencia
+    then:
+      - lambda: |-
+          const float v = id(bat_v).state;
+          if (std::isnan(v)) return;
+          if (id(bat_ref) > 0) {
+            const float d = v - id(bat_ref);
+            if (d > 0.015f) id(bat_modo) = 1; else if (d < -0.015f) id(bat_modo) = 2;
+          }
+          id(bat_ref) = v;
+      - script.execute: atualiza_bateria
+"""
 
 # ======================================================================== hub (Pi) e controladores
 if args.hub: GLOBALS.append("  - { id: hub_visto, type: uint32_t, initial_value: '0' }")
@@ -1120,7 +1254,7 @@ sensor:
     entity_id: "@clima@"
     attribute: humidity
     on_value:
-      - lvgl.label.update: { id: lbl_clima_umid, text: !lambda 'return str_sprintf("%.0f%% umidade", x);' }
+      - lvgl.label.update: { id: lbl_clima_umid, text: !lambda 'return str_sprintf("%.0f%%", x);' }
   - platform: homeassistant
     id: st_clima_vento
     entity_id: "@clima@"
@@ -1386,7 +1520,12 @@ if ABERTURA:
     _base = _base.replace("      - script.execute: verifica_wifi_nova\n", "      - script.execute: verifica_wifi_nova\n      - script.execute: abertura_anim\n", 1)
 if args.placa == "p4":
     _base = layout_p4.finalizar(globals(), _base)
+else:
+    if args.fundo != "fundo_p4.png":      # imagem de fundo escolhida (padrao do 800x480: fundos/fundo.png)
+        _base = _base.replace('file: "fundos/fundo.png"', 'file: "fundos/%s"' % args.fundo, 1)
 _txt, _seguem = seguir_seletor(_base)
+if args.bateria:      # tendencia da tensao a cada 2 min: subindo = carregando, caindo = na bateria
+    _txt = _txt.replace("interval:\n  - interval: 5s", "interval:\n  - interval: 120s\n    then: [script.execute: bateria_tendencia]\n  - interval: 5s", 1)
 io.open(args.out, "w", encoding="utf-8", newline="\n").write(_txt)
 if _seguem:
     print("ar segue o seletor de:", ", ".join(_seguem), "(precisa de sensor.<esp>_ar_ativo no HA)")

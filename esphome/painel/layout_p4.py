@@ -25,6 +25,22 @@ def _label(text, font, color, x, y, ident=None, extra=""):
     return f'label: {{ {i}x: {x}, y: {y}, text: "{text}", text_font: {font}, text_color: {color}{extra} }}'
 
 
+def _faixa(g):
+    """Tres pilulas no pe do repouso: umidade, mare atual e fase da lua."""
+    gl = g["g"]
+    itens = [(62, "umid", "0xA3E4FF", "lbl_rep_umid", "--", "Umidade", "lbl_rep_umid_c", "lbl_rep_umid_i"),
+             (366, "mare", "0x7FD1FF", "lbl_rep_mare", "--", "Maré", "lbl_rep_mare_c", "lbl_rep_mare_i"),
+             (670, "lua_q1", "0xE8DDB5", "lbl_rep_lua", "--", "Lua", "lbl_rep_lua_c", "lbl_rep_lua_i")]
+    w = []
+    for x, ic, cor, vid, vtxt, cap, cid, iid in itens:
+        w.append(f"obj: {{ x: {x}, y: 518, width: 292, height: 64, pad_all: 0, scrollable: false, shadow_width: 0, radius: 32, bg_color: 0xFFFFFF, "
+                 f"bg_opa: 7%, border_width: 1, border_color: 0xFFFFFF, border_opa: 14%, clickable: false }}")
+        w.append(f'label: {{ id: {iid}, x: {x + 22}, y: 531, text: "{gl(ic)}", text_font: h_ic_r, text_color: {cor} }}')
+        w.append(f'label: {{ id: {vid}, x: {x + 70}, y: 526, text: "{vtxt}", text_font: h_chipb, text_color: 0xF2F5FF, width: 210, long_mode: DOT }}')
+        w.append(f'label: {{ id: {cid}, x: {x + 70}, y: 553, text: "{cap}", text_font: h_meta, text_color: 0xA6B0C6, width: 210, long_mode: DOT }}')
+    return w
+
+
 def _repouso(g):
     ic = g["g"]("nublado")
     return ["    - id: inicio\n      scrollable: false\n      bg_opa: TRANSP\n      widgets:\n",
@@ -32,7 +48,8 @@ def _repouso(g):
             "              on_click: [lvgl.page.show: { id: ambientes, animation: MOVE_TOP, time: 450ms }],\n"
             "              widgets: [label: { id: lbl_rep_hora, align: CENTER, y: -64, text: \"--:--\", text_font: h_repouso, text_color: 0xF2F5FF },\n"
             f"                        label: {{ id: lbl_rep_ic, align: CENTER, x: -80, y: 142, text: \"{ic}\", text_font: h_ic_g, text_color: 0xFFD27A }},\n"
-            "                        label: { id: lbl_rep_temp, align: CENTER, x: 52, y: 142, text: \"--\", text_font: h_ext, text_color: 0xF2F5FF }] }\n"]
+            "                        label: { id: lbl_rep_temp, align: CENTER, x: 52, y: 142, text: \"--\", text_font: h_ext, text_color: 0xF2F5FF },\n                        "
+            + ",\n                        ".join(_faixa(g)) + "] }\n"]
 
 
 def _botao(ident, x, acao, filhos):
@@ -77,17 +94,20 @@ def _ambientes(g):
     f = ["    - id: ambientes\n      scrollable: false\n      bg_opa: TRANSP\n      widgets:\n",
          f"        - obj:\n            {{ x: 0, y: 0, width: 324, height: 600, {LIMPO}, clickable: true, on_click: [{REPOUSO_ANIM}],\n"
          "              widgets: [" + ",\n                        ".join([
-             _label("Boa noite", "h_saud", "0xFFB020", 32, 28, "lbl_saudacao"),
-             _label("--:--", "h_hora", "0xF2F5FF", 27, 56, "lbl_relogio"),
-             _label("", "h_data", "0xA6B0C6", 32, 178, "lbl_data", ", width: 280, long_mode: DOT"),
+             _label("Boa noite", "h_saud", "0xFFB020", 32, 24, "lbl_saudacao"),
+             _label("", "h_data", "0xA6B0C6", 32, 54, "lbl_data", ", width: 280, long_mode: DOT"),
+             _label("--", "h_hora", "0xF2F5FF", 0, 46, "lbl_relogio_h", ", width: 324, text_align: CENTER"),
+             _label("--", "h_hora", "0xF2F5FF", 0, 216, "lbl_relogio_m", ", width: 324, text_align: CENTER"),
              "obj: { x: 32, y: 412, width: 272, height: 1, bg_color: 0xFFFFFF, bg_opa: 14%, border_width: 0, clickable: false }",
-             _label(gl("nublado"), "h_ic_g", "0xFFD27A", 32, 436, "lbl_clima_ic"),
-             'label: { id: lbl_clima_temp, align: TOP_RIGHT, x: -22, y: 430, text: "--", text_font: h_ext, text_color: 0xF2F5FF }',
-             _label("", "h_data", "0xA6B0C6", 32, 524, "lbl_clima", ", width: 280, long_mode: DOT"),
-             _label(gl("umid"), "h_ic_s", "0xA3E4FF", 32, 558),
-             _label("--", "h_meta", "0xF2F5FF", 56, 557, "lbl_clima_umid"),
-             _label(gl("vento"), "h_ic_s", "0xA3E4FF", 120, 558),
-             _label("--", "h_meta", "0xF2F5FF", 146, 557, "lbl_clima_vento")]) + "] }\n"]
+             _label(gl("nublado"), "h_ic_g", "0xFFD27A", 32, 424, "lbl_clima_ic"),
+             'label: { id: lbl_clima_temp, align: TOP_RIGHT, x: -22, y: 420, text: "--", text_font: h_ext, text_color: 0xF2F5FF }',
+             _label("", "h_cond", "0xC9D1E6", 32, 504, "lbl_clima", ", width: 272, long_mode: DOT"),
+             "obj: { x: 32, y: 544, width: 134, height: 40, pad_all: 0, scrollable: false, shadow_width: 0, radius: 20, bg_color: 0xFFFFFF, bg_opa: 8%, border_width: 1, border_color: 0xFFFFFF, border_opa: 15%, clickable: false }",
+             "obj: { x: 170, y: 544, width: 134, height: 40, pad_all: 0, scrollable: false, shadow_width: 0, radius: 20, bg_color: 0xFFFFFF, bg_opa: 8%, border_width: 1, border_color: 0xFFFFFF, border_opa: 15%, clickable: false }",
+             _label(gl("umid"), "h_ic_c", "0xA3E4FF", 46, 552),
+             _label("--", "h_chip", "0xF2F5FF", 76, 553, "lbl_clima_umid"),
+             _label(gl("vento"), "h_ic_c", "0xA3E4FF", 184, 552),
+             _label("--", "h_chip", "0xF2F5FF", 214, 553, "lbl_clima_vento", ", width: 86, long_mode: DOT")]) + "] }\n"]
     vagas = [(324 + (i % 2) * 350, 18 + (i // 2) * 144) for i in range(8)]
     for n, r in enumerate(salas, 1):
         f.append(_cartao(g, n, r, *vagas[n - 1]))
@@ -285,15 +305,67 @@ touchscreen:
     return esp, perif
 
 
+MARE_LUA_TS = """  - platform: homeassistant
+    id: st_mare_prox
+    entity_id: sensor.mare_proxima
+    on_value:
+      - lvgl.label.update:
+          id: lbl_rep_mare_c
+          text: !lambda |-
+            if (x.size() < 7 || x == "unknown" || x == "unavailable") return std::string("sem dados");
+            const bool cheia = x.rfind("cheia", 0) == 0;
+            return std::string(cheia ? "Enchendo  ·  cheia " : "Vazando  ·  baixa ") + x.substr(x.find(' ') + 1);
+  - platform: homeassistant
+    id: st_lua_fase
+    entity_id: sensor.lua_fase
+    on_value:
+      - lvgl.label.update:
+          id: lbl_rep_lua
+          text: !lambda |-
+            static const char *k[] = {"nova", "crescente_inicial", "quarto_crescente", "crescente_final", "cheia", "minguante_inicial", "quarto_minguante", "minguante_final"};
+            static const char *v[] = {"Lua nova", "Crescente", "Quarto crescente", "Gibosa crescente", "Lua cheia", "Gibosa minguante", "Quarto minguante", "Minguante"};
+            for (int i = 0; i < 8; i++) if (x == k[i]) return std::string(v[i]);
+            return std::string("--");
+      - lvgl.label.update:
+          id: lbl_rep_lua_i
+          text: !lambda |-
+            // hemisferio sul: a parte iluminada da lua crescente fica a esquerda (icones espelhados)
+            static const char *k[] = {"nova", "crescente_inicial", "quarto_crescente", "crescente_final", "cheia", "minguante_inicial", "quarto_minguante", "minguante_final"};
+            static const char *g[] = {"\\U000F0F64", "\\U000F0F65", "\\U000F0F63", "\\U000F0F66", "\\U000F0F62", "\\U000F0F68", "\\U000F0F61", "\\U000F0F67"};
+            for (int i = 0; i < 8; i++) if (x == k[i]) return std::string(g[i]);
+            return std::string("\\U000F0F62");
+"""
+
+MARE_LUA_SN = """  - platform: homeassistant
+    id: st_mare_alt
+    entity_id: sensor.mare_altura
+    on_value:
+      - lvgl.label.update:
+          id: lbl_rep_mare
+          text: !lambda |-
+            if (std::isnan(x)) return std::string("--");
+            std::string t = str_sprintf("%.1f m", x);
+            for (auto &c : t) if (c == '.') c = ',';
+            return t;
+  - platform: homeassistant
+    id: st_lua_ilum
+    entity_id: sensor.lua_iluminacao
+    on_value:
+      - lvgl.label.update: { id: lbl_rep_lua_c, text: !lambda 'return str_sprintf("%.0f%% iluminada", x);' }
+"""
+
+
 def _fontes(g):
     gl, bpp = g["GLYPHS"], g["args"].bpp
     t = ""
     for ident, peso, tam in (("h_saud", 700, 20), ("h_data", 500, 18), ("h_nome", 700, 17), ("h_meta", 500, 15),
                              ("h_temp", 300, 52), ("h_ext", 300, 70)):
         t += f'  - {{ file: "gfonts://Inter@{peso}", id: {ident}, size: {tam}, bpp: {bpp}, glyphsets: [GF_Latin_Core] }}\n'
-    for ident, tam in (("h_hora", 108), ("h_repouso", 290)):
+    for ident, peso, tam in (("h_cond", 500, 22), ("h_chip", 600, 20), ("h_chipb", 600, 22)):
+        t += f'  - {{ file: "gfonts://Inter@{peso}", id: {ident}, size: {tam}, bpp: {bpp}, glyphsets: [GF_Latin_Core] }}\n'
+    for ident, tam in (("h_hora", 192), ("h_repouso", 290)):
         t += f'  - {{ file: "gfonts://Inter@200", id: {ident}, size: {tam}, bpp: 4, glyphs: "0123456789:-" }}\n'
-    for ident, tam in (("h_ic_s", 17), ("h_ic_m", 28), ("h_ic_g", 64)):
+    for ident, tam in (("h_ic_s", 17), ("h_ic_c", 22), ("h_ic_r", 30), ("h_ic_m", 28), ("h_ic_g", 64)):
         t += f'  - {{ file: "fontes/mdi.ttf", id: {ident}, size: {tam}, bpp: {bpp}, glyphs: [{gl}] }}\n'
     return t
 
@@ -347,6 +419,17 @@ def finalizar(g, txt):
     linha = """      - lvgl.label.update: { id: lbl_clima_temp, text: !lambda 'return str_sprintf("%.0f°", x);' }\n"""
     troca(linha, linha + linha.replace("lbl_clima_temp", "lbl_rep_temp"))
     troca('"%.0f%% umidade"', '"%.0f%%"')
+    # hora (em cima) e minutos (embaixo) na coluna do menu
+    txt = re.sub(r"( *)- lvgl\.label\.update: \{ id: lbl_relogio, text: !lambda 'return id\(relogio\)\.now\(\)\.strftime\(\"%H:%M\"\);' \}",
+                 lambda m: (m.group(1) + '- lvgl.label.update: { id: lbl_relogio_h, text: !lambda \'return id(relogio).now().strftime("%H");\' }\n'
+                            + m.group(1) + '- lvgl.label.update: { id: lbl_relogio_m, text: !lambda \'return id(relogio).now().strftime("%M");\' }'), txt)
+    assert "id: lbl_relogio," not in txt, "relogio nao trocado"
+    # repouso: umidade, mare e lua
+    troca("    id: st_clima_umid\n    entity_id: \"" + g["args"].clima + "\"\n    attribute: humidity\n    on_value:\n",
+          "    id: st_clima_umid\n    entity_id: \"" + g["args"].clima + "\"\n    attribute: humidity\n    on_value:\n"
+          "      - lvgl.label.update: { id: lbl_rep_umid, text: !lambda 'return str_sprintf(\"%.0f%%\", x);' }\n")
+    troca("  - platform: wifi_info\n", MARE_LUA_TS + "  - platform: wifi_info\n")
+    troca("  - platform: wifi_signal\n    id: sinal\n", MARE_LUA_SN + "  - platform: wifi_signal\n    id: sinal\n")
     troca('"ESP32-S3  ·  16 MB flash  ·  8 MB PSRAM"', '"ESP32-P4  ·  16 MB flash  ·  32 MB PSRAM"')
     troca("  ·  800 × 480", "  ·  1024 × 600")
     troca("KB livres de 8 MB", "KB livres de 32 MB")
