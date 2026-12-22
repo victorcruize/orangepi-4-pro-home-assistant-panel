@@ -442,6 +442,16 @@ class Servidor(BaseHTTPRequestHandler):
 
     def do_GET(self):
         caminho, _, query = self.path.partition("?")
+        if caminho == "/ola":       # a placa confirma que este e o Pi antes de mandar o token
+            nonce = query[2:] if query.startswith("n=") else ""
+            if len(nonce) != 32 or any(c not in "0123456789abcdef" for c in nonce):
+                return self.send_error(400)
+            prova = hmac.new(self.token_cli.encode(), ("ola:" + nonce).encode(), "sha256").hexdigest().encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(prova)))
+            self.end_headers()
+            return self.wfile.write(prova)
         if caminho != "/frame.bin":
             return self.send_error(404)
         autor = self.headers.get("Authorization", "")

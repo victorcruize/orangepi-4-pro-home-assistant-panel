@@ -9,6 +9,11 @@
 #include "driver/spi_master.h"
 #include "esp_http_client.h"
 #include "esp_sleep.h"
+#include "esp_netif.h"
+#include "esp_random.h"
+#include "esp_attr.h"
+#include "mbedtls/md.h"
+#include "lwip/sockets.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -137,6 +142,104 @@ inline bool fetch(const std::string &url, const std::string &token, int bat_mv, 
   return r == ESP_OK && st == 200 && d.len == SIZE;
 }
 
+// ---- achar o Pi sem depender do IP -------------------------------------------------------------
+// O endereco do Pi pode mudar (DHCP). Quem quer a senha precisa antes provar que a conhece:
+// GET /ola?n=<nonce> -> HMAC-SHA256(token, "ola:" + nonce). So entao o token e enviado.
+RTC_DATA_ATTR static char ultimo_host[16] = "";  // sobrevive ao deep sleep
+
+struct Texto { char b[128]; int len; };
+inline esp_err_t on_texto(esp_http_client_event_t *e) {
+  Texto *t = (Texto *) e->user_data;
+  if (e->event_id == HTTP_EVENT_ON_DATA && t->len + e->data_len < (int) sizeof(t->b)) {
+    memcpy(t->b + t->len, e->data, e->data_len);
+    t->len += e->data_len;
+  }
+  return ESP_OK;
+}
+
+inline bool e_o_pi(const std::string &host, int porta, const std::string &token) {
+  char nonce[33];
+  for (int i = 0; i < 4; i++) snprintf(nonce + i * 8, 9, "%08lx", (unsigned long) esp_random());
+  std::string msg = std::string("ola:") + nonce;
+  uint8_t mac[32];
+  if (mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), (const uint8_t *) token.data(), token.size(),
+                      (const uint8_t *) msg.data(), msg.size(), mac) != 0) return false;
+  char esperado[65];
+  for (int i = 0; i < 32; i++) snprintf(esperado + i * 2, 3, "%02x", mac[i]);
+  std::string url = "http://" + host + ":" + std::to_string(porta) + "/ola?n=" + nonce;
+  Texto t{{0}, 0};
+  esp_http_client_config_t c = {};
+  c.url = url.c_str(); c.event_handler = on_texto; c.user_data = &t; c.timeout_ms = 3000;
+  esp_http_client_handle_t h = esp_http_client_init(&c);
+  esp_err_t r = esp_http_client_perform(h);
+  int st = esp_http_client_get_status_code(h);
+  esp_http_client_cleanup(h);
+  return r == ESP_OK && st == 200 && t.len == 64 && memcmp(t.b, esperado, 64) == 0;
+}
+
+// Varre a /24 procurando a porta do painel, em lotes pequenos (o lwIP tem poucos sockets).
+inline std::string procura_pi(int porta, const std::string &token) {
+  esp_netif_ip_info_t ip;
+  esp_netif_t *n = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+  if (n == nullptr || esp_netif_get_ip_info(n, &ip) != ESP_OK) return "";
+  const uint32_t meu = ntohl(ip.ip.addr), rede = meu & 0xFFFFFF00u;
+  constexpr int LOTE = 6;
+  for (int base = 1; base < 255; base += LOTE) {
+    int fd[LOTE];
+    fd_set escrita;
+    FD_ZERO(&escrita);
+    int maior = -1;
+    for (int k = 0; k < LOTE; k++) {
+      fd[k] = -1;
+      const uint32_t alvo = rede | (uint32_t) (base + k);
+      if (base + k > 254 || alvo == meu) continue;
+      int s = socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
+      if (s < 0) continue;
+      fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) | O_NONBLOCK);
+      sockaddr_in a = {};
+      a.sin_family = AF_INET; a.sin_port = htons(porta); a.sin_addr.s_addr = htonl(alvo);
+      connect(s, (sockaddr *) &a, sizeof(a));
+      fd[k] = s; FD_SET(s, &escrita);
+      if (s > maior) maior = s;
+    }
+    timeval tv = {0, 350000};
+    vTaskDelay(pdMS_TO_TICKS(350));  // da tempo de todos responderem antes de conferir
+    tv.tv_usec = 0;
+    if (maior >= 0) select(maior + 1, nullptr, &escrita, nullptr, &tv);
+    std::vector<std::string> abertos;
+    for (int k = 0; k < LOTE; k++) {
+      if (fd[k] < 0) continue;
+      int erro = 1;
+      socklen_t tam = sizeof(erro);
+      if (FD_ISSET(fd[k], &escrita) && getsockopt(fd[k], SOL_SOCKET, SO_ERROR, &erro, &tam) == 0 && erro == 0) {
+        in_addr a;
+        a.s_addr = htonl(rede | (uint32_t) (base + k));
+        abertos.push_back(inet_ntoa(a));
+      }
+      close(fd[k]);
+    }
+    for (auto &h : abertos)
+      if (e_o_pi(h, porta, token)) return h;
+  }
+  return "";
+}
+
+// Baixa a imagem: ultimo endereco que funcionou, o gravado no firmware e, por fim, uma busca na rede.
+inline bool baixa(const std::string &url, const std::string &token, int bat_mv, uint8_t *img) {
+  const size_t a = url.find("//") + 2, p = url.find(':', a), b = url.find('/', p);
+  const std::string gravado = url.substr(a, p - a), resto = url.substr(b);
+  const int porta = atoi(url.substr(p + 1, b - p - 1).c_str());
+  auto tenta = [&](const std::string &h) {
+    if (h.empty() || !e_o_pi(h, porta, token)) return false;
+    if (!fetch("http://" + h + ":" + std::to_string(porta) + resto, token, bat_mv, img)) return false;
+    snprintf(ultimo_host, sizeof(ultimo_host), "%s", h.c_str());
+    return true;
+  };
+  if (tenta(ultimo_host) || tenta(gravado)) return true;
+  ESP_LOGW(TAG, "Pi fora do endereco conhecido, procurando na rede");
+  return tenta(procura_pi(porta, token));
+}
+
 // Dorme: timer + botoes (GPIO0 e GPIO18, ativo em nivel baixo).
 inline void sleep_now(uint64_t seconds) {
   hold_level(PIN_VBAT, 1);
@@ -155,14 +258,14 @@ inline void cycle_task(void *p) {
   bool ok = false;
   for (int i = 0; i < 250 && !esphome::wifi::global_wifi_component->is_connected(); i++)
     vTaskDelay(pdMS_TO_TICKS(100));
-  if (esphome::wifi::global_wifi_component->is_connected()) ok = fetch(j->url, j->token, j->mv, img);
+  if (esphome::wifi::global_wifi_component->is_connected()) ok = baixa(j->url, j->token, j->mv, img);
   if (!ok) test_pattern(img);
   show(img);
   ESP_LOGI(TAG, "tela atualizada (%s), dormindo", ok ? "imagem do Pi" : "padrao de teste");
   sleep_now(ok ? 1800 : 300);
 }
 inline void start(const char *url, const char *token, int mv) {
-  xTaskCreate(cycle_task, "n4c", 8192, new Job{url, token, mv}, 5, nullptr);
+  xTaskCreate(cycle_task, "n4c", 12288, new Job{url, token, mv}, 5, nullptr);
 }
 
 }  // namespace note4c

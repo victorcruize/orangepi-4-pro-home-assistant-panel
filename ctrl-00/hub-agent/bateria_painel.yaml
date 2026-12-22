@@ -1,0 +1,66 @@
+# Protecao da bateria do painel de 7" (litio 1000 mAh) quando ele fica sempre ligado na rede.
+# A tomada fica LIGADA ate a bateria chegar a 80% e DESLIGADA ate cair a 40%: a bateria passa a
+# maior parte do tempo na faixa em que o litio dura mais. Nada acontece ate que (1) exista uma tomada
+# inteligente no HA, (2) o nome dela seja preenchido abaixo e (3) a chave "Protecao ligada" seja ativada.
+# Seguranca: sem leitura confiavel da bateria, a tomada FICA LIGADA (nunca corta a energia as cegas).
+input_boolean:
+  painel7_protecao_bateria:
+    name: Painel 7 - protecao da bateria
+    icon: mdi:battery-heart-variant
+input_text:
+  painel7_tomada:
+    name: Painel 7 - tomada (entidade switch)
+    max: 120
+input_number:
+  painel7_bat_min:
+    name: Painel 7 - religar abaixo de
+    min: 20
+    max: 60
+    step: 5
+    initial: 40
+    unit_of_measurement: "%"
+  painel7_bat_max:
+    name: Painel 7 - desligar acima de
+    min: 60
+    max: 95
+    step: 5
+    initial: 80
+    unit_of_measurement: "%"
+template:
+  - binary_sensor:
+      - name: Painel 7 - leitura da bateria valida
+        unique_id: painel7_bateria_valida
+        state: >
+          {% set v = states('sensor.painel_teste_7pol_bateria_tensao') | float(0) %}
+          {{ 3.0 <= v <= 4.3 }}
+automation:
+  - id: painel7_protecao_bateria
+    alias: Painel 7 - proteger bateria
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.painel_teste_7pol_bateria
+      - trigger: state
+        entity_id: binary_sensor.painel_7_leitura_da_bateria_valida
+      - trigger: state
+        entity_id: input_boolean.painel7_protecao_bateria
+    conditions:
+      - condition: state
+        entity_id: input_boolean.painel7_protecao_bateria
+        state: "on"
+      - condition: template
+        value_template: "{{ states('input_text.painel7_tomada').startswith('switch.') }}"
+    actions:
+      - variables:
+          tomada: "{{ states('input_text.painel7_tomada') }}"
+          valida: "{{ is_state('binary_sensor.painel_7_leitura_da_bateria_valida', 'on') }}"
+          pct: "{{ states('sensor.painel_teste_7pol_bateria') | float(0) }}"
+      - choose:
+          - conditions: "{{ valida and pct >= states('input_number.painel7_bat_max') | float(80) }}"
+            sequence:
+              - action: switch.turn_off
+                target: { entity_id: "{{ tomada }}" }
+          - conditions: "{{ not valida or pct <= states('input_number.painel7_bat_min') | float(40) }}"
+            sequence:
+              - action: switch.turn_on
+                target: { entity_id: "{{ tomada }}" }

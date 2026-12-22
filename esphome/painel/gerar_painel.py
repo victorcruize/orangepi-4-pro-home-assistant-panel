@@ -39,6 +39,8 @@ ap.add_argument("--buffer", default="100%", help="p4: tamanho do buffer de desen
 ap.add_argument("--turbo", action="store_true", help="p4: codigo e dados na PSRAM, CPU a 400 MHz e cache L2 maior")
 ap.add_argument("--bateria", type=int, default=0, help="GPIO do ADC que le a bateria de litio por um divisor (Waveshare 7pol: 6 = conector Sensor AD); 0 = sem bateria")
 ap.add_argument("--bateria-divisor", type=float, default=3.0, help="relacao do divisor de tensao (200k+100k = 3)")
+ap.add_argument("--fluido", action="store_true", help="p4: entrada em cascata, toque com transicao e cartoes de vidro (fluido.h)")
+ap.add_argument("--som", action="store_true", help="p4, com --fluido: clique nos botoes pelo alto-falante da placa")
 ap.add_argument("--marca", default="HUB", help="texto da tela de abertura (nome da marca/instalacao)")
 ap.add_argument("--sem-abertura", action="store_true", help="nao toca a animacao de abertura ao ligar")
 args = ap.parse_args()

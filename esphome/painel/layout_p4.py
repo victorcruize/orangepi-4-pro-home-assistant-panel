@@ -370,6 +370,43 @@ def _fontes(g):
     return t
 
 
+def _instala(objs, som):
+    if not som:
+        return f"fluido::instala({{{objs}}});"
+    return ("id(amp).turn_on();\n          "
+            f"fluido::instala({{{objs}}}, []() {{ if (id(som_toque).state) id(alto_falante).play(fluido::clique_dados(), fluido::CLIQUE_BYTES); }});")
+
+
+# Audio da placa: codec ES8311 (I2C) + amplificador (GPIO11); o microfone fica em GPIO48, ainda sem uso
+SOM = """i2s_audio:
+  - { id: barramento_audio, i2s_lrclk_pin: GPIO10, i2s_bclk_pin: GPIO12, i2s_mclk_pin: GPIO13 }
+
+audio_dac:
+  - { platform: es8311, id: codec, bits_per_sample: 16bit, sample_rate: 16000 }
+
+speaker:
+  - platform: i2s_audio
+    id: alto_falante
+    i2s_audio_id: barramento_audio
+    i2s_dout_pin: GPIO9
+    dac_type: external
+    audio_dac: codec
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: left
+    timeout: 2s
+
+switch:
+  - platform: template
+    id: som_toque
+    name: Som de toque
+    icon: mdi:volume-high
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+"""
+
+
 def finalizar(g, txt):
     """Troca o hardware do 800x480 pelo do P4 e ajusta o que depende do tamanho da tela."""
     def troca(antigo, novo):
@@ -418,7 +455,6 @@ def finalizar(g, txt):
     txt = txt[:b2] + txt[a2:b2].replace("lbl_clima_ic", "lbl_rep_ic") + txt[b2:]
     linha = """      - lvgl.label.update: { id: lbl_clima_temp, text: !lambda 'return str_sprintf("%.0f°", x);' }\n"""
     troca(linha, linha + linha.replace("lbl_clima_temp", "lbl_rep_temp"))
-    troca('"%.0f%% umidade"', '"%.0f%%"')
     # hora (em cima) e minutos (embaixo) na coluna do menu
     txt = re.sub(r"( *)- lvgl\.label\.update: \{ id: lbl_relogio, text: !lambda 'return id\(relogio\)\.now\(\)\.strftime\(\"%H:%M\"\);' \}",
                  lambda m: (m.group(1) + '- lvgl.label.update: { id: lbl_relogio_h, text: !lambda \'return id(relogio).now().strftime("%H");\' }\n'
@@ -433,4 +469,15 @@ def finalizar(g, txt):
     troca('"ESP32-S3  ·  16 MB flash  ·  8 MB PSRAM"', '"ESP32-P4  ·  16 MB flash  ·  32 MB PSRAM"')
     troca("  ·  800 × 480", "  ·  1024 × 600")
     troca("KB livres de 8 MB", "KB livres de 32 MB")
+    if g["args"].fluido:
+        # entrada em cascata e toque com transicao (fluido.h); a tela deixa de ser arrastada inteira
+        txt = re.sub(r"animation: MOVE_(TOP|BOTTOM), time: 450ms", "animation: NONE", txt)
+        paginas = re.findall(r"^    - id: (\w+)$", txt[txt.index("  pages:\n"):], re.M)
+        objs = ", ".join(f"id({p})->obj" for p in paginas if p != "abertura")
+        troca("  on_boot:\n", "  includes: [fluido.h]\n  on_boot:\n")
+        troca("      - lambda: 'id(ui_pronta) = true;'\n",
+              f"      - lambda: 'id(ui_pronta) = true;'\n      - lambda: |-\n          {_instala(objs, g['args'].som)}\n")
+        if g["args"].som:
+            troca("output:\n", "output:\n  - { platform: gpio, id: amp, pin: GPIO11 }\n")
+            troca("touchscreen:\n", SOM + "touchscreen:\n")
     return txt
